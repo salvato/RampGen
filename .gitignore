@@ -1,0 +1,9 @@
+*.o
+*.lst
+*.hex
+*.d
+*.bin
+*.map
+
+diff.txt
+build/RampGen.elf
