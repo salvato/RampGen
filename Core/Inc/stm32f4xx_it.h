@@ -59,7 +59,6 @@ void DMA1_Stream5_IRQHandler(void); // DAC Out1 DMA Handler
 void DMA1_Stream6_IRQHandler(void); // DAC Out2 DMA Handler
 void DMA2_Stream0_IRQHandler(void); // ADC1 DMA Handler
 void DMA2_Stream2_IRQHandler(void); // ADC2 DMA Handler
-void ADC_IRQHandler(void);
 void TIM2_IRQHandler(void);
 void TIM3_IRQHandler(void);
 void TIM6_DAC_IRQHandler(void);

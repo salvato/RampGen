@@ -55,8 +55,6 @@
 /* USER CODE END 0 */
 
 /* External variables --------------------------------------------------------*/
-extern DMA_HandleTypeDef  hdma_adc1;
-extern ADC_HandleTypeDef  hadc1;
 extern DMA_HandleTypeDef  hdma_dac;
 extern DAC_HandleTypeDef  hdac;
 extern TIM_HandleTypeDef  htim2;
@@ -160,14 +158,6 @@ SysTick_Handler(void) {
 /* please refer to the startup file (startup_stm32f4xx.s).                    */
 /******************************************************************************/
 
-/**
-  * @brief This function handles ADC1, ADC2 and ADC3 interrupts.
-  */
-void 
-ADC_IRQHandler(void) {
-    HAL_ADC_IRQHandler(&hadc1);
-}
-
 
 /**
   * @brief This function handles TIM2 global interrupt.
@@ -184,15 +174,6 @@ TIM2_IRQHandler(void) {
 void 
 TIM6_DAC_IRQHandler(void) {
     HAL_DAC_IRQHandler(&hdac);
-}
-
-
-/**
-  * @brief This function handles DMA2 stream0 global interrupt (for ADC1).
-  */
-void 
-DMA2_Stream0_IRQHandler(void) {
-    HAL_DMA_IRQHandler(&hdma_adc1);
 }
 
 

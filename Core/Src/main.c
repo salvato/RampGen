@@ -116,8 +116,6 @@ int errorCode = ERROR_NONE;
 //==========================
 DAC_HandleTypeDef  hdac;
 DMA_HandleTypeDef  hdma_dac;
-ADC_HandleTypeDef  hadc1;
-DMA_HandleTypeDef  hdma_adc1;
 TIM_HandleTypeDef  htim2;
 UART_HandleTypeDef huart2;
 #ifdef DAC_CHAN1
@@ -172,7 +170,6 @@ buildRamp(uint16_t min, uint16_t max) {
 
 void
 startAcquisition() {
-
     HAL_GPIO_WritePin(RampTrigger_GPIO_Port, RampTrigger_Pin, GPIO_PIN_RESET);
 
     if(HAL_DAC_Start_DMA(&hdac, DAC1_CHANNEL, (uint32_t*)Ramp, NS, DAC_ALIGN_12B_R)) {
@@ -267,7 +264,7 @@ main(void) {
     HAL_Delay(2000); 
 
     SystemClockHSE_Config();
-    
+
     MX_GPIO_Init();
     MX_DMA_Init();
     MX_DAC_Init();
@@ -291,7 +288,6 @@ main(void) {
     HAL_GPIO_WritePin(GPIOB, RampStartLed_Pin, GPIO_PIN_SET);
 
     while(true) {
-
         if(pbPressed) {
             pbPressed = false;
             execCommand();
@@ -487,14 +483,14 @@ static void
 MX_DMA_Init(void) {
     __HAL_RCC_DMA1_CLK_ENABLE(); // Used by DAC & UART2
     #ifdef DAC_CHAN1
-        /* DMA1_Stream5_IRQn interrupt configuration (DAC) */
+        // DMA1_Stream5_IRQn interrupt configuration (DAC)
         HAL_NVIC_SetPriority(DMA1_Stream5_IRQn, 0, 0);
         HAL_NVIC_EnableIRQ(DMA1_Stream5_IRQn);
-        /* DMA1_Stream6_IRQn interrupt configuration (USART2_TX)  in conflitto col DAC canale 2 */
+        // DMA1_Stream6_IRQn interrupt configuration (USART2_TX)  in conflitto col DAC canale 2
         HAL_NVIC_SetPriority(DMA1_Stream6_IRQn, 0, 0);
         HAL_NVIC_EnableIRQ(DMA1_Stream6_IRQn);
     #else
-        /* DMA1_Stream6_IRQn interrupt configuration (DAC) */
+        // DMA1_Stream6_IRQn interrupt configuration (DAC)
         HAL_NVIC_SetPriority(DMA1_Stream6_IRQn, 0, 0);
         HAL_NVIC_EnableIRQ(DMA1_Stream6_IRQn);
     #endif
@@ -693,24 +689,24 @@ HAL_UART_ErrorCallback(UART_HandleTypeDef* UartHandle) {
 #ifdef DAC_CHAN1
     void
     HAL_DAC_ConvHalfCpltCallbackCh1(DAC_HandleTypeDef *hdac) {
-        HAL_GPIO_WritePin(RampTrigger_GPIO_Port, RampTrigger_Pin, GPIO_PIN_SET);
+        HAL_GPIO_WritePin(RampTrigger_GPIO_Port, RampTrigger_Pin, GPIO_PIN_RESET);
     }
 
 
     void
     HAL_DAC_ConvCpltCallbackCh1(DAC_HandleTypeDef *hdac) {
-        HAL_GPIO_WritePin(RampTrigger_GPIO_Port, RampTrigger_Pin, GPIO_PIN_RESET);
+        HAL_GPIO_WritePin(RampTrigger_GPIO_Port, RampTrigger_Pin, GPIO_PIN_SET);
     }
 #else // DAC_CHAN2
     void
     HAL_DACEx_ConvHalfCpltCallbackCh2(DAC_HandleTypeDef *hdac) {
-        HAL_GPIO_WritePin(RampTrigger_GPIO_Port, RampTrigger_Pin, GPIO_PIN_SET);
+        HAL_GPIO_WritePin(RampTrigger_GPIO_Port, RampTrigger_Pin, GPIO_PIN_RESET);
     }
 
 
     void
     HAL_DACEx_ConvCpltCallbackCh2(DAC_HandleTypeDef *hdac) {
-        HAL_GPIO_WritePin(RampTrigger_GPIO_Port, RampTrigger_Pin, GPIO_PIN_RESET);
+        HAL_GPIO_WritePin(RampTrigger_GPIO_Port, RampTrigger_Pin, GPIO_PIN_SET);
     }
 #endif
 
@@ -722,6 +718,11 @@ HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
     // The DAC is triggered internally by the timer TRGO output
 //    HAL_GPIO_TogglePin(LD2_GPIO_Port, ADCTrigger_Pin);
     HAL_GPIO_WritePin(LD2_GPIO_Port, ADCTrigger_Pin, GPIO_PIN_SET);
+#ifdef DEBUG
+    for(int i=0; i<20; i++) {
+        __NOP();
+    }
+#endif
     HAL_GPIO_WritePin(LD2_GPIO_Port, ADCTrigger_Pin, GPIO_PIN_RESET);
 }
 
