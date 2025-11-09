@@ -57,10 +57,7 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
-#define hadc1 hadc1
-#define hadc2 hadc2
 #define htim2 htim2
-#define htim3 htim3
 
 #define DAC_CHAN1   // Define this if you want to use DAC Channel 1 (PA4)
                     //  instead of Channel 2 (PA5)
@@ -99,20 +96,13 @@ void Error_Handler(void);
 #define RampMaxPB_EXTI_IRQn   EXTI9_5_IRQn
 #define RampStartPB_EXTI_IRQn EXTI9_5_IRQn
 
-#define B1_Pin GPIO_PIN_13
+#define B1_Pin       GPIO_PIN_13
 #define B1_GPIO_Port GPIOC
 
-#define USART_TX_Pin GPIO_PIN_2
+#define USART_TX_Pin       GPIO_PIN_2
 #define USART_TX_GPIO_Port GPIOA
-#define USART_RX_Pin GPIO_PIN_3
+#define USART_RX_Pin       GPIO_PIN_3
 #define USART_RX_GPIO_Port GPIOA
-#define TMS_Pin GPIO_PIN_13
-#define TMS_GPIO_Port GPIOA
-#define TCK_Pin GPIO_PIN_14
-#define TCK_GPIO_Port GPIOA
-#define SWO_Pin GPIO_PIN_3
-#define SWO_GPIO_Port GPIOB
-
 /* USER CODE BEGIN Private defines */
 
 /* USER CODE END Private defines */

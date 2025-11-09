@@ -4,24 +4,20 @@
 #include <stdlib.h>
 
 
-// ===================================================================+
-// Programma per l'eperimento di misura dei                           |
-// "Potenziali Critici dell'atomo di Elio"                            |
-// ===================================================================+
+// =====================================================================+
+// Programma per l'eperimento di misura dei                             |
+// "Potenziali Critici dell'atomo di Elio"                              |
+//                                                                      |
+// Genera una rampa tramite DAC e due segnali di trigger per segnalare: |
+// - l'inizio della rampa (Ramp Trigger)                                |
+// - il periodico campionamento di un ADC esterno (ADC Trigger)         |
+// =====================================================================+
 
 
 // ===================================================================+
 // Mappa dei Pin con possibili funzioni in:                           |
 // "stm32f446re.pdf" tabella 10 pagina 44 e seguenti                  |
 // o tabella 11 pagina 57 e seguenti                                  |
-// ===================================================================+
-
-
-// ===================================================================+
-// ATTENZIONE:                                                        |
-// Non e' possibile utilizzare l'ADC per misurare i dati del sensore  |
-// poiche' la massa del sensore DEVE essere differente dalla massa    |
-// della rampa.                                                       |
 // ===================================================================+
 
 
@@ -35,18 +31,17 @@
 
  
 // ========================================================+
-//   Modificato main.h per scegliere il canale DAC_CHAN1.  |
+//   Modificato main.h per selezionare il canale DAC_CHAN1 |
 // ========================================================+
 
 
 
-// Used Pins:
 // ===============================================================================+
-// PA0  ADC1_IN0 Analog Input Values (Ramp)     (A0  sul connettore Arduino CN8)  |
-// PA1  ADC1_IN1 Analog Input Values (Sensor)   (A1  sul connettore Arduino CN8)  |
+// Used Pins:                                                                     |
+// ===============================================================================+
 // PA2  USART2_TX                               (D1  sul connettore Arduino CN9)  |
 // PA3  USART2_RX                               (D0  sul connettore Arduino CN9)  |   
-// PA4  DAC_OUT1 Ramp Generator                 (A2  sul connettore Arduino CN8)  |   
+// PA4  DAC_OUT1 Ramp Generator oppure:         (A2  sul connettore Arduino CN8)  |   
 // PA5  DAC_OUT2 Ramp Generator                 (D13 sul connettore Arduino CN9)  |
 // PA8  ADC Trigger Signal                      (D7  sul connettore Arduino CN9)  |
 // PA10 Ramp Trigger Output                     (D2  sul connettore Arduino CN9)  |
@@ -61,11 +56,12 @@
 
 
 // ==========================================================+
+// Configurazione attuale:                                   |
+// ==========================================================+
 // DAC  Out1 ==> PA4 Ramp Generator                          |
-// ADC1 In0  ==> PA0 Ramp Input Values                       |
-// ADC1 In1  ==> PA1 Sensor Input Values                     |
-//===========================================================+
+//                                                           |
 // ATTENZIONE:                                               |
+//                                                           |
 // L'uscita 2 del DAC è connessa a PA5 che è FISICAMENTE     |
 // connesso alla serie R31 (510 OHM) --> LD2. a meno di non  |
 // interrompere il "soldering Bridge" SB21 (0 Ohm).          |
@@ -98,6 +94,7 @@
 #define BAUD_RATE 921600 //9600 //115200 //230400 //921600
 
 #define HSE_BYPASS
+
 //==============================================================================+
 // Using the DAC Buffer reduce the output impedance of the DAC output           |
 // but reduces the maximum output voltage swing.                                |
@@ -136,7 +133,6 @@ static void MX_GPIO_Init(void);
 static void MX_DMA_Init(void);
 static void MX_USART2_UART_Init(void);
 static void MX_DAC_Init(void);
-static void MX_ADC1_Init(void);
 static void MX_TIM2_Init(void);
 static void buildRamp(uint16_t min, uint16_t max);
 static void startAcquisition();
@@ -149,13 +145,6 @@ typedef uint8_t bool;
 
 #define NS 4096
 uint16_t Ramp[NS];      // Output Ramp
-uint16_t adc1Val[4*NS]; // Space for two Ramps (double buffer)
-uint32_t sensBuff[NS];
-uint32_t rampBuff[NS];
-uint32_t nAvgSens;
-uint32_t maxAvgSens = (0xFFFFFFFF >> 12)-2;
-uint32_t avgSens[NS];
-uint32_t avgRamp[NS];
 uint32_t txBuff[NS];
 
 uint16_t rampMin;
@@ -164,8 +153,6 @@ uint16_t rampMax;
 __IO bool pbPressed     = false;
 __IO bool bCharPresent  = false;
 __IO bool bUartReady    = false;
-__IO bool adc1HalfReady = false;
-__IO bool adc1FullReady = false;
 
 
 uint8_t outBuff[80];
@@ -185,20 +172,12 @@ buildRamp(uint16_t min, uint16_t max) {
 
 void
 startAcquisition() {
-    nAvgSens = 0;
-    memset(avgSens, 0, sizeof(avgSens));
-    memset(avgRamp, 0, sizeof(avgRamp));
 
     HAL_GPIO_WritePin(RampTrigger_GPIO_Port, RampTrigger_Pin, GPIO_PIN_RESET);
 
     if(HAL_DAC_Start_DMA(&hdac, DAC1_CHANNEL, (uint32_t*)Ramp, NS, DAC_ALIGN_12B_R)) {
         errorCode = ERROR_START_ACQ;
         Error_Handler();
-    }
-
-    if(HAL_ADC_Start_DMA(&hadc1, (uint32_t*)&adc1Val, 4*NS)) {
-        errorCode = ERROR_START_ACQ;
-        Error_Handler(); 
     }
 
     __HAL_TIM_ENABLE_IT(&htim2, TIM_IT_UPDATE);
@@ -217,10 +196,6 @@ stopAcquisition() {
         errorCode = ERROR_TIM2_STOP;
         Error_Handler();
     }
-    if(HAL_ADC_Stop_DMA(&hadc1)) {
-        errorCode = ERROR_STOP_ACQ;
-        Error_Handler();
-    }
     if(HAL_DAC_Stop_DMA(&hdac, DAC1_CHANNEL)) {
         errorCode = ERROR_STOP_ACQ;
         Error_Handler();
@@ -234,9 +209,6 @@ execCommand() {
     //HAL_UART_Transmit(&huart2, (uint8_t*)outBuff, strlen((char*)outBuff), 10);
     if(command == 'S') {
         stopAcquisition();
-        for(int i=0; i<NS; i++) {
-            txBuff[i] = avgSens[i] / nAvgSens;
-        }
         #ifdef DAC_CHAN1
             HAL_UART_Transmit_DMA(&huart2, (uint8_t*)txBuff, NS*4); // E' in conflitto con il DAC Canale 2 !!!
         #else // DAC_CHAN2
@@ -298,7 +270,6 @@ main(void) {
     
     MX_GPIO_Init();
     MX_DMA_Init();
-    MX_ADC1_Init();
     MX_DAC_Init();
     MX_TIM2_Init();
     MX_USART2_UART_Init();
@@ -314,42 +285,12 @@ main(void) {
     rampMax = 4095;
     buildRamp(rampMin, rampMax);
 
-    adc1HalfReady=false;
-    adc1FullReady=false;
-    nAvgSens = 0;
-
     startAcquisition();
     HAL_GPIO_WritePin(GPIOB, RampMinLed_Pin,   GPIO_PIN_RESET);
     HAL_GPIO_WritePin(GPIOB, RampMaxLed_Pin,   GPIO_PIN_RESET);
     HAL_GPIO_WritePin(GPIOB, RampStartLed_Pin, GPIO_PIN_SET);
 
     while(true) {
-
-        if(adc1HalfReady) {
-            adc1HalfReady = false;
-            for(int i=0; i<NS; i++) {
-                avgRamp[i] += adc1Val[2*i];
-                avgSens[i] += adc1Val[2*i+1];
-            }
-            nAvgSens++;
-            if(nAvgSens > maxAvgSens) {
-                stopAcquisition();
-                pbPressed = true;
-            }
-        }
-
-        if(adc1FullReady) {
-            adc1FullReady = false;
-            for(int i=0; i<NS; i++) {
-                avgRamp[i] += adc1Val[2*NS+2*i];
-                avgSens[i] += adc1Val[2*NS+2*i+1];
-            }
-            nAvgSens++;
-            if(nAvgSens > maxAvgSens) {
-                stopAcquisition();
-                pbPressed = true;
-            }
-        }
 
         if(pbPressed) {
             pbPressed = false;
@@ -458,41 +399,6 @@ SystemClockHSE_Config(void) {
 
 
 static void
-MX_ADC1_Init(void) {
-    ADC_ChannelConfTypeDef sConfig = {0};
-
-    hadc1.Instance = ADC1;
-    hadc1.Init.ClockPrescaler        = ADC_CLOCK_SYNC_PCLK_DIV4; // The clock is common for all the ADCs.
-    hadc1.Init.Resolution            = ADC_RESOLUTION_12B;
-    hadc1.Init.ScanConvMode          = ENABLE;
-    hadc1.Init.ContinuousConvMode    = DISABLE;
-    hadc1.Init.DiscontinuousConvMode = DISABLE;
-    hadc1.Init.ExternalTrigConvEdge  = ADC_EXTERNALTRIGCONVEDGE_RISING;// ADC_EXTERNALTRIGCONVEDGE_RISINGFALLING
-    hadc1.Init.ExternalTrigConv      = ADC_EXTERNALTRIGCONV_T2_TRGO;   // ADC_EXTERNALTRIGCONV_Ext_IT11 // External Trigger Source: EXTI Line 11
-    hadc1.Init.DataAlign             = ADC_DATAALIGN_RIGHT;
-    hadc1.Init.NbrOfConversion       = 2;
-    hadc1.Init.DMAContinuousRequests = ENABLE;
-    hadc1.Init.EOCSelection          = ADC_EOC_SEQ_CONV;
-    if (HAL_ADC_Init(&hadc1) != HAL_OK) {
-        Error_Handler();
-    }
-    // The total conversion time is calculated as follows:
-    // Tconv = ADC_SAMPLETIME + 12 cycles
-    sConfig.Channel      = ADC_CHANNEL_0;
-    sConfig.Rank         = 1;
-    sConfig.SamplingTime = ADC_SAMPLETIME_28CYCLES;//ADC_SAMPLETIME_3CYCLES;
-    if (HAL_ADC_ConfigChannel(&hadc1, &sConfig) != HAL_OK) {
-        Error_Handler();
-    }
-    sConfig.Channel      = ADC_CHANNEL_1;
-    sConfig.Rank         = 2;
-    if (HAL_ADC_ConfigChannel(&hadc1, &sConfig) != HAL_OK) {
-        Error_Handler();
-    }
-}
-
-
-static void
 MX_DAC_Init(void) {
     DAC_ChannelConfTypeDef sConfig = {0};
     hdac.Instance = DAC1;
@@ -500,10 +406,6 @@ MX_DAC_Init(void) {
         errorCode = ERROR_DAC_INIT;
         Error_Handler();
     }
-//==========================================================================================
-//  Each time the DAC detects a rising edge on the selected timer TRGO output (T2_TRGO), the
-//  last data stored into the DAC_DHRx register are transferred into the DAC_DORx register.
-//==========================================================================================
     sConfig.DAC_Trigger          = DAC_TRIGGER_T2_TRGO;
     #ifdef DAC_BUFFERED
         sConfig.DAC_OutputBuffer = DAC_OUTPUTBUFFER_ENABLE;
@@ -584,23 +486,15 @@ MX_USART2_UART_Init(void) {
 static void 
 MX_DMA_Init(void) {
     __HAL_RCC_DMA1_CLK_ENABLE(); // Used by DAC & UART2
-    __HAL_RCC_DMA2_CLK_ENABLE(); // Used by ADC1 & ADC2
     #ifdef DAC_CHAN1
         /* DMA1_Stream5_IRQn interrupt configuration (DAC) */
         HAL_NVIC_SetPriority(DMA1_Stream5_IRQn, 0, 0);
         HAL_NVIC_EnableIRQ(DMA1_Stream5_IRQn);
-    #else
-        /* DMA1_Stream6_IRQn interrupt configuration (DAC) */
+        /* DMA1_Stream6_IRQn interrupt configuration (USART2_TX)  in conflitto col DAC canale 2 */
         HAL_NVIC_SetPriority(DMA1_Stream6_IRQn, 0, 0);
         HAL_NVIC_EnableIRQ(DMA1_Stream6_IRQn);
-    #endif
-
-    /* DMA2_Stream0_IRQn interrupt configuration (ADC1) */
-    HAL_NVIC_SetPriority(DMA2_Stream0_IRQn, 0, 0);
-    HAL_NVIC_EnableIRQ(DMA2_Stream0_IRQn);
-
-    /* DMA1_Stream6_IRQn interrupt configuration (USART2_TX)  in conflitto col DAC canale 2 */
-    #ifdef DAC_CHAN1
+    #else
+        /* DMA1_Stream6_IRQn interrupt configuration (DAC) */
         HAL_NVIC_SetPriority(DMA1_Stream6_IRQn, 0, 0);
         HAL_NVIC_EnableIRQ(DMA1_Stream6_IRQn);
     #endif
@@ -740,14 +634,6 @@ assert_failed(uint8_t *file, uint32_t line) {
 /// Push Buttons callback
 void
 HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
-    
-/*
-    ADC_VAL = HAL_ADC_GetValue(&hadc1);
-    sprintf(MSG2,"ADC VALUE = %d\n\r",ADC_VAL);
-    HAL_UART_Transmit_IT(&huart1, MSG2, sizeof(MSG2));
-    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_4, 1);
-*/
-
     if(GPIO_Pin == B1_Pin) // On Board Blue Push Button
         command = 'S';
     else if(GPIO_Pin == RampMinPB_Pin)
@@ -803,28 +689,7 @@ HAL_UART_ErrorCallback(UART_HandleTypeDef* UartHandle) {
 }
 
 
-/// ADC Conversion_Half_Complete callback
-void
-HAL_ADC_ConvHalfCpltCallback(ADC_HandleTypeDef* hAdc) {
-    if(hAdc == &hadc1) {
-        adc1HalfReady = true;
-    }
-}
-
-
-/// ADC Conversion_Complete callback
-void
-HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef* hAdc) {
-    if(hAdc == &hadc1) {
-        // HAL_TIM_Base_Stop(&htim2);
-        adc1FullReady = true;
-    }
-}
-
-
-// Poichè non riesco a generare una secoda rampa sul device
-// utilizzato per l'esperimento, introduco un trigger tramite
-// una GPIO
+// Trigger sincronismo Rampa
 #ifdef DAC_CHAN1
     void
     HAL_DAC_ConvHalfCpltCallbackCh1(DAC_HandleTypeDef *hdac) {
@@ -850,11 +715,11 @@ HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef* hAdc) {
 #endif
 
 
+// Trigger per sincronizzare un ADC esterno
 void
 HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
     // This callback is called when TIM2 generate an update interrupt
-    // The DAC and ADC are triggered internally by the timer TRGO output
-    // This signal can be used to toggle a GPIO pin for syncing other devices
+    // The DAC is triggered internally by the timer TRGO output
 //    HAL_GPIO_TogglePin(LD2_GPIO_Port, ADCTrigger_Pin);
     HAL_GPIO_WritePin(LD2_GPIO_Port, ADCTrigger_Pin, GPIO_PIN_SET);
     HAL_GPIO_WritePin(LD2_GPIO_Port, ADCTrigger_Pin, GPIO_PIN_RESET);
