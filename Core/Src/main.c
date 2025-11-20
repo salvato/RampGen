@@ -43,7 +43,8 @@
 // PA3  USART2_RX                               (D0  sul connettore Arduino CN9)  |   
 // PA4  DAC_OUT1 Ramp Generator oppure:         (A2  sul connettore Arduino CN8)  |   
 // PA5  DAC_OUT2 Ramp Generator                 (D13 sul connettore Arduino CN9)  |
-// PA8  ADC Trigger Signal                      (D7  sul connettore Arduino CN9)  |
+// PA6  DAC Clock Out Signal                    (D12 sul connettore Arduino CN5)  |
+// PA8  ADC Clock Out Signal                    (D7  sul connettore Arduino CN9)  |
 // PA10 Ramp Trigger Output                     (D2  sul connettore Arduino CN9)  |
 // PB4  Ramp Min Push Button                    (D5  sul connettore Arduino CN9)  |
 // PB5  Ramp Max Push Button                    (D4  sul connettore Arduino CN9)  |
@@ -104,7 +105,7 @@
 //#define DAC_BUFFERED
 
 #ifdef DEBUG
-    #define RAMP_FREQUENCY 1 // Hz
+    #define RAMP_FREQUENCY  1 // Hz
 #else
     #define RAMP_FREQUENCY 20 // Hz
 #endif
@@ -261,7 +262,7 @@ int
 main(void) {
     HAL_Init();
     // WAITING FOR A STABLE POWER: Power Supply is VERY BAD.
-    HAL_Delay(2000); 
+    //HAL_Delay(2000); 
 
     SystemClockHSE_Config();
 
@@ -487,7 +488,7 @@ MX_DMA_Init(void) {
         HAL_NVIC_SetPriority(DMA1_Stream5_IRQn, 0, 0);
         HAL_NVIC_EnableIRQ(DMA1_Stream5_IRQn);
         // DMA1_Stream6_IRQn interrupt configuration (USART2_TX)  in conflitto col DAC canale 2
-        HAL_NVIC_SetPriority(DMA1_Stream6_IRQn, 0, 0);
+        HAL_NVIC_SetPriority(DMA1_Stream6_IRQn, 3, 3);
         HAL_NVIC_EnableIRQ(DMA1_Stream6_IRQn);
     #else
         // DMA1_Stream6_IRQn interrupt configuration (DAC)
@@ -528,18 +529,26 @@ MX_GPIO_Init(void) {
     // Ramp Trigger Output Pin (RampTrigger_Pin)
     GPIO_InitStruct.Pin   = RampTrigger_Pin;
     GPIO_InitStruct.Mode  = GPIO_MODE_OUTPUT_PP;
-    GPIO_InitStruct.Pull  = GPIO_NOPULL;
-    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+    GPIO_InitStruct.Pull  = GPIO_PULLDOWN;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
     HAL_GPIO_Init(RampTrigger_GPIO_Port, &GPIO_InitStruct);
     HAL_GPIO_WritePin(RampTrigger_GPIO_Port, RampTrigger_Pin, GPIO_PIN_RESET);
 
-    // ADC Trigger Output Pin (ADCTrigger_Pin)
-    GPIO_InitStruct.Pin   = ADCTrigger_Pin;
+    // ADC Clock Output Pin (ADC_Clock_Out_Pin)
+    GPIO_InitStruct.Pin   = ADC_Clock_Out_Pin;
     GPIO_InitStruct.Mode  = GPIO_MODE_OUTPUT_PP;
     GPIO_InitStruct.Pull  = GPIO_NOPULL;
-    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
-    HAL_GPIO_Init(ADCTrigger_GPIO_Port, &GPIO_InitStruct);
-    HAL_GPIO_WritePin(ADCTrigger_GPIO_Port, ADCTrigger_Pin, GPIO_PIN_RESET);
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
+    HAL_GPIO_Init(ADC_Clock_Out_Port, &GPIO_InitStruct);
+    HAL_GPIO_WritePin(ADC_Clock_Out_Port, ADC_Clock_Out_Pin, GPIO_PIN_RESET);
+
+    // DAC Clock Output Pin (ADC_Clock_Out_Pin)
+    GPIO_InitStruct.Pin   = DAC_Clock_Out_Pin;
+    GPIO_InitStruct.Mode  = GPIO_MODE_OUTPUT_PP;
+    GPIO_InitStruct.Pull  = GPIO_NOPULL;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
+    HAL_GPIO_Init(DAC_Clock_Out_Port, &GPIO_InitStruct);
+    HAL_GPIO_WritePin(DAC_Clock_Out_Port, DAC_Clock_Out_Pin, GPIO_PIN_RESET);
 
     // Ramp Push Buttons: RampMinPB_Pin, RampMaxPB_Pin, RampStartPB_Pin
     GPIO_InitStruct.Pin = RampMinPB_Pin | RampMaxPB_Pin | RampStartPB_Pin;
@@ -554,13 +563,13 @@ MX_GPIO_Init(void) {
     HAL_GPIO_Init(B1_GPIO_Port, &GPIO_InitStruct);
 
     // EXTI interrupt init
-    HAL_NVIC_SetPriority(EXTI4_IRQn, 0, 0);
+    HAL_NVIC_SetPriority(EXTI4_IRQn, 3, 1);
     HAL_NVIC_EnableIRQ(EXTI4_IRQn);
 
-    HAL_NVIC_SetPriority(EXTI9_5_IRQn, 0, 0);
+    HAL_NVIC_SetPriority(EXTI9_5_IRQn, 3, 1);
     HAL_NVIC_EnableIRQ(EXTI9_5_IRQn);
 
-    HAL_NVIC_SetPriority(EXTI15_10_IRQn, 0, 0);
+    HAL_NVIC_SetPriority(EXTI15_10_IRQn, 3, 1);
     HAL_NVIC_EnableIRQ(EXTI15_10_IRQn);
 }
 
@@ -689,13 +698,17 @@ HAL_UART_ErrorCallback(UART_HandleTypeDef* UartHandle) {
 #ifdef DAC_CHAN1
     void
     HAL_DAC_ConvHalfCpltCallbackCh1(DAC_HandleTypeDef *hdac) {
-        HAL_GPIO_WritePin(RampTrigger_GPIO_Port, RampTrigger_Pin, GPIO_PIN_RESET);
+        //HAL_GPIO_WritePin(RampTrigger_GPIO_Port, RampTrigger_Pin, GPIO_PIN_RESET);
+        RampTrigger_GPIO_Port->BSRR = (uint32_t)RampTrigger_Pin << 16U;
+        LD2_GPIO_Port->BSRR = (uint32_t)LD2_Pin << 16U;
     }
 
 
     void
     HAL_DAC_ConvCpltCallbackCh1(DAC_HandleTypeDef *hdac) {
-        HAL_GPIO_WritePin(RampTrigger_GPIO_Port, RampTrigger_Pin, GPIO_PIN_SET);
+        //HAL_GPIO_WritePin(RampTrigger_GPIO_Port, RampTrigger_Pin, GPIO_PIN_SET);
+        RampTrigger_GPIO_Port->BSRR = (uint32_t)RampTrigger_Pin;
+        LD2_GPIO_Port->BSRR = (uint32_t)LD2_Pin;
     }
 #else // DAC_CHAN2
     void
@@ -711,19 +724,18 @@ HAL_UART_ErrorCallback(UART_HandleTypeDef* UartHandle) {
 #endif
 
 
-// Trigger per sincronizzare un ADC esterno
+// Clock per sincronizzare un ADC e un DAC esterni
 void
 HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
     // This callback is called when TIM2 generate an update interrupt
     // The DAC is triggered internally by the timer TRGO output
-//    HAL_GPIO_TogglePin(LD2_GPIO_Port, ADCTrigger_Pin);
-    HAL_GPIO_WritePin(LD2_GPIO_Port, ADCTrigger_Pin, GPIO_PIN_SET);
-#ifdef DEBUG
-    for(int i=0; i<20; i++) {
-        __NOP();
-    }
-#endif
-    HAL_GPIO_WritePin(LD2_GPIO_Port, ADCTrigger_Pin, GPIO_PIN_RESET);
+    ADC_Clock_Out_Port->BSRR = (uint32_t)ADC_Clock_Out_Pin;// PA8
+    DAC_Clock_Out_Port->BSRR = (uint32_t)DAC_Clock_Out_Pin;// PA6
+    uint32_t count = 3;
+    while(count != 0)
+        count--;
+    ADC_Clock_Out_Port->BSRR = (uint32_t)ADC_Clock_Out_Pin << 16U;
+    DAC_Clock_Out_Port->BSRR = (uint32_t)DAC_Clock_Out_Pin << 16U;
 }
 
 // End of File

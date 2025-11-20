@@ -76,8 +76,11 @@ void Error_Handler(void);
 #define RampTrigger_Pin       GPIO_PIN_10
 #define RampTrigger_GPIO_Port GPIOA
 
-#define ADCTrigger_Pin        GPIO_PIN_8
-#define ADCTrigger_GPIO_Port  GPIOA
+#define ADC_Clock_Out_Pin     GPIO_PIN_8
+#define ADC_Clock_Out_Port    GPIOA
+
+#define DAC_Clock_Out_Pin     GPIO_PIN_6
+#define DAC_Clock_Out_Port    GPIOA
 
 
 #define RampMinLed_Pin   GPIO_PIN_13
