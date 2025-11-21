@@ -90,7 +90,7 @@
 #define ERROR_UART_CB       11
 #define ERROR_UNKNOWN       20
 
-//#define DEBUG        // Define this if debugging with a LED connected to DAC Out
+//#define DEBUG        // Define this if debugging at low speed
 
 #define BAUD_RATE 921600 //9600 //115200 //230400 //921600
 
