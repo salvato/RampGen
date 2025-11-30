@@ -74,9 +74,9 @@
 // definizione di DAC_CHAN1 in "main.h"                      | 
 //===========================================================+
 
-//=============+
-// Error Codes |
-//=============+
+//=============================+
+// Error Codes                 |
+//=============================+
 #define ERROR_NONE           0
 #define ERROR_DAC_INIT       1
 #define ERROR_DAC_CHANNEL    2
@@ -102,13 +102,14 @@
 //==============================================================================+
 //#define DAC_BUFFERED
 
-//#define DEBUG        // Define this if debugging at low speed
+#define DEBUG        // Define this if debugging at low speed
 #ifdef DEBUG
     #define RAMP_FREQUENCY  0.5 // Hz
+    #define PW_USEC 200 // Pulse Width in microseconds
 #else
     #define RAMP_FREQUENCY 20 // Hz
+    #define PW_USEC 1 // Pulse Width in microseconds
 #endif
-#define PW_USEC 10 // Pulse Width in microseconds
 
 int errorCode = ERROR_NONE;
 
@@ -387,6 +388,7 @@ MX_TIM2_Init(void) {
     }
 }
 
+
 // Genera un impulso con ritardo TDelay = CCRx e di durata TPulse = ARR-CCRx+1 
 static void
 MX_TIM3_Init(void) {
@@ -402,7 +404,6 @@ MX_TIM3_Init(void) {
         Error_Handler();
     }
     periodValue -= 1;
-
 
     htim3.Instance               = TIM3;
     htim3.Init.Prescaler         = prescalerValue;
@@ -448,7 +449,6 @@ MX_TIM4_Init(void) {
         Error_Handler();
     }
     periodValue -= 1;
-
 
     htim4.Instance               = TIM4;
     htim4.Init.Prescaler         = prescalerValue;
@@ -670,13 +670,6 @@ HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
 }
 
 
-/**
-  * @brief  Tx Transfer completed callback
-  * @param  UartHandle: UART handle. 
-  * @note   This example shows a simple way to report end of IT Tx transfer, and 
-  *         you can add your own implementation. 
-  * @retval None
-  */
 void
 HAL_UART_TxCpltCallback(UART_HandleTypeDef *UartHandle) {
     /* Set transmission flag: transfer complete*/
@@ -684,26 +677,12 @@ HAL_UART_TxCpltCallback(UART_HandleTypeDef *UartHandle) {
 }
 
 
-/**
-  * @brief  Rx Transfer completed callback
-  * @param  UartHandle: UART handle
-  * @note   This example shows a simple way to report end of IT Rx transfer, and 
-  *         you can add your own implementation.
-  * @retval None
-  */
 void
 HAL_UART_RxCpltCallback(UART_HandleTypeDef* UartHandle) {
     bCharPresent = true;
 }
 
 
-/**
-  * @brief  UART error callbacks
-  * @param  UartHandle: UART handle
-  * @note   This example shows a simple way to report transfer error, and you can
-  *         add your own implementation.
-  * @retval None
-  */
 void 
 HAL_UART_ErrorCallback(UART_HandleTypeDef* UartHandle) {
     errorCode = ERROR_UART_CB;
