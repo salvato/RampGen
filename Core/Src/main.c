@@ -43,8 +43,9 @@
 // PA3  USART2_RX                               (D0  sul connettore Arduino CN9)  |   
 // PA4  DAC_OUT1 Ramp Generator oppure:         (A2  sul connettore Arduino CN8)  |   
 // PA5  DAC_OUT2 Ramp Generator                 (D13 sul connettore Arduino CN9)  |
+// PA5  LED On Board                            (D13 sul connettore Arduino CN9)  |
 // PA6  DAC Clock Out Signal                    (D12 sul connettore Arduino CN5)  |
-// PA8  ADC Clock Out Signal                    (D7  sul connettore Arduino CN9)  |
+// PB7  ADC Clock Out Signal                    (PIN 21 sul connettore CN7)       |
 // PA10 Ramp Trigger Output                     (D2  sul connettore Arduino CN9)  |
 // PB4  Ramp Min Push Button                    (D5  sul connettore Arduino CN9)  |
 // PB5  Ramp Max Push Button                    (D4  sul connettore Arduino CN9)  |
@@ -90,11 +91,8 @@
 #define ERROR_UART_CB       11
 #define ERROR_UNKNOWN       20
 
-//#define DEBUG        // Define this if debugging at low speed
-
-#define BAUD_RATE 921600 //9600 //115200 //230400 //921600
-
 #define HSE_BYPASS
+#define BAUD_RATE 921600 //9600 //115200 //230400 //921600
 
 //==============================================================================+
 // Using the DAC Buffer reduce the output impedance of the DAC output           |
@@ -104,11 +102,13 @@
 //==============================================================================+
 //#define DAC_BUFFERED
 
+//#define DEBUG        // Define this if debugging at low speed
 #ifdef DEBUG
-    #define RAMP_FREQUENCY  1 // Hz
+    #define RAMP_FREQUENCY  0.5 // Hz
 #else
     #define RAMP_FREQUENCY 20 // Hz
 #endif
+#define PW_USEC 10 // Pulse Width in microseconds
 
 int errorCode = ERROR_NONE;
 
@@ -118,10 +118,13 @@ int errorCode = ERROR_NONE;
 DAC_HandleTypeDef  hdac;
 DMA_HandleTypeDef  hdma_dac;
 TIM_HandleTypeDef  htim2;
+TIM_HandleTypeDef  htim3;
+TIM_HandleTypeDef  htim4;
 UART_HandleTypeDef huart2;
 #ifdef DAC_CHAN1
 DMA_HandleTypeDef  hdma_usart2_tx; // e' in conflitto con il canale 2 del DAC !!!
 #endif
+
 
 //======================+
 // Function Prototypes  |
@@ -133,6 +136,8 @@ static void MX_DMA_Init(void);
 static void MX_USART2_UART_Init(void);
 static void MX_DAC_Init(void);
 static void MX_TIM2_Init(void);
+static void MX_TIM3_Init(void);
+static void MX_TIM4_Init(void);
 static void buildRamp(uint16_t min, uint16_t max);
 static void startAcquisition();
 static void stopAcquisition();
@@ -171,6 +176,9 @@ buildRamp(uint16_t min, uint16_t max) {
 
 void
 startAcquisition() {
+    HAL_TIM_OnePulse_Start(&htim3, TIM_CHANNEL_1);
+    HAL_TIM_OnePulse_Start(&htim4, TIM_CHANNEL_2);
+
     HAL_GPIO_WritePin(RampTrigger_GPIO_Port, RampTrigger_Pin, GPIO_PIN_RESET);
 
     if(HAL_DAC_Start_DMA(&hdac, DAC1_CHANNEL, (uint32_t*)Ramp, NS, DAC_ALIGN_12B_R)) {
@@ -270,6 +278,8 @@ main(void) {
     MX_DMA_Init();
     MX_DAC_Init();
     MX_TIM2_Init();
+    MX_TIM3_Init();
+    MX_TIM4_Init();
     MX_USART2_UART_Init();
 
     while(HAL_UART_GetState(&huart2) != HAL_UART_STATE_READY);
@@ -308,91 +318,6 @@ main(void) {
 }
 
 
-/**
-  * @brief  System Clock Configuration
-  *         The system Clock is configured as follow : 
-  *            System Clock source            = PLL (HSE_CRYSTAL or HSE_BYPASS) 
-  *            SYSCLK(Hz)                     = 180000000
-  *            HCLK(Hz)                       = 180000000
-  *            AHB Prescaler                  = 1
-  *            APB1 Prescaler                 = 4
-  *            APB2 Prescaler                 = 2
-  *            HSE Frequency(Hz)              = 8000000
-  *            PLL_M                          = 8
-  *            PLL_N                          = 360
-  *            PLL_P                          = 2
-  *            PLL_Q                          = 7
-  *            VDD(V)                         = 3.3
-  *            Main regulator output voltage  = Scale1 mode
-  *            Flash Latency(WS)              = 5
-  * @param  None
-  * @retval None
-  */
-void
-SystemClockHSE_Config(void) {
-  RCC_ClkInitTypeDef RCC_ClkInitStruct;
-  RCC_OscInitTypeDef RCC_OscInitStruct;
-  HAL_StatusTypeDef ret = HAL_OK;
-    
-  /* Enable Power Control clock */
-  __HAL_RCC_PWR_CLK_ENABLE();
-  
-  /* The voltage scaling allows optimizing the power consumption when the device is 
-     clocked below the maximum system frequency, to update the voltage scaling value 
-     regarding system frequency refer to product datasheet.  */
-  __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE1);
-
-  /* -1- Select HSI as system clock source to allow modification of the PLL configuration */
-  RCC_ClkInitStruct.ClockType    = RCC_CLOCKTYPE_SYSCLK;
-  RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_HSI;
-  if(HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_5) != HAL_OK) {
-    Error_Handler();
-  }
-  
-  /* -2- Enable HSE Oscillator, select it as PLL source and finally activate the PLL */
-  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE;
-  
-#ifdef HSE_CRYSTAL  
-  RCC_OscInitStruct.HSEState = RCC_HSE_ON;
-#elif defined (HSE_BYPASS)
-  RCC_OscInitStruct.HSEState = RCC_HSE_BYPASS;
-#endif /* HSE_CRYSTAL */
-  RCC_OscInitStruct.PLL.PLLState  = RCC_PLL_ON;
-  RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSE;
-  RCC_OscInitStruct.PLL.PLLM      = 8;
-  RCC_OscInitStruct.PLL.PLLN      = 360;
-  RCC_OscInitStruct.PLL.PLLP      = RCC_PLLP_DIV2; 
-  RCC_OscInitStruct.PLL.PLLQ      = 7;
-  RCC_OscInitStruct.PLL.PLLR      = 6;
-  if(HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK) {
-      Error_Handler();
-  }
-  
-   /* Activate the OverDrive to reach the 180 MHz Frequency */  
-  ret = HAL_PWREx_EnableOverDrive();
-  if(ret != HAL_OK) {
-        Error_Handler();
-  }
-  /* Select PLL as system clock source and configure the HCLK, PCLK1 and PCLK2 
-     clocks dividers */
-  RCC_ClkInitStruct.ClockType      = (RCC_CLOCKTYPE_SYSCLK | RCC_CLOCKTYPE_HCLK | 
-                                      RCC_CLOCKTYPE_PCLK1 | RCC_CLOCKTYPE_PCLK2);
-  RCC_ClkInitStruct.SYSCLKSource   = RCC_SYSCLKSOURCE_PLLCLK;
-  RCC_ClkInitStruct.AHBCLKDivider  = RCC_SYSCLK_DIV1;
-  RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV4;  
-  RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;  
-  if(HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_5) != HAL_OK) {
-      Error_Handler();
-  }
-  
-  /* -4- Optional: Disable HSI Oscillator (if the HSI is no more needed by the application) */
-  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSI;
-  RCC_OscInitStruct.HSIState       = RCC_HSI_OFF;
-  RCC_OscInitStruct.PLL.PLLState   = RCC_PLL_NONE;
-  if(HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK) {
-      Error_Handler();
-  }
-}
 
 
 static void
@@ -460,6 +385,98 @@ MX_TIM2_Init(void) {
         errorCode = ERROR_TIM2_INIT;
         Error_Handler();
     }
+}
+
+// Genera un impulso con ritardo TDelay = CCRx e di durata TPulse = ARR-CCRx+1 
+static void
+MX_TIM3_Init(void) {
+    TIM_MasterConfigTypeDef sMasterConfig = {0};
+    TIM_OC_InitTypeDef sConfigOC = {0};
+
+    // Timer3 is a 16 bit timer & internal Clock is APB1 Clock (45MHz)
+    uint32_t pulseWidth = PW_USEC; // in us
+    uint32_t clock = HAL_RCC_GetPCLK1Freq();
+    uint32_t prescalerValue = 1;
+    uint32_t periodValue = (uint32_t)((clock*pulseWidth)/(prescalerValue*1000000));
+    if(periodValue < 2 || periodValue > 65535) {
+        Error_Handler();
+    }
+    periodValue -= 1;
+
+
+    htim3.Instance               = TIM3;
+    htim3.Init.Prescaler         = prescalerValue;
+    htim3.Init.CounterMode       = TIM_COUNTERMODE_UP;
+    htim3.Init.Period            = periodValue;
+    htim3.Init.ClockDivision     = TIM_CLOCKDIVISION_DIV1;
+    htim3.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
+    if (HAL_TIM_PWM_Init(&htim3) != HAL_OK) {
+        Error_Handler();
+    }
+    if (HAL_TIM_OnePulse_Init(&htim3, TIM_OPMODE_SINGLE) != HAL_OK) {
+        Error_Handler();
+    }
+    sMasterConfig.MasterOutputTrigger = TIM_TRGO_RESET;
+    sMasterConfig.MasterSlaveMode     = TIM_MASTERSLAVEMODE_DISABLE;
+    if (HAL_TIMEx_MasterConfigSynchronization(&htim3, &sMasterConfig) != HAL_OK) {
+        Error_Handler();
+    }
+
+    // TIM3 Channel 1
+    sConfigOC.OCMode     = TIM_OCMODE_PWM1;
+    sConfigOC.Pulse      = periodValue-1;
+    sConfigOC.OCPolarity = TIM_OCPOLARITY_LOW;
+    sConfigOC.OCFastMode = TIM_OCFAST_DISABLE;
+    if (HAL_TIM_PWM_ConfigChannel(&htim3, &sConfigOC, TIM_CHANNEL_1) != HAL_OK) {
+        Error_Handler();
+    }
+    HAL_TIM_MspPostInit(&htim3);
+}
+
+
+static void
+MX_TIM4_Init(void) {
+    TIM_MasterConfigTypeDef sMasterConfig = {0};
+    TIM_OC_InitTypeDef sConfigOC = {0};
+
+    // Timer4 is a 16 bit timer & internal Clock is APB1 Clock (45MHz)
+    uint32_t pulseWidth = PW_USEC; // in us
+    uint32_t clock = HAL_RCC_GetPCLK1Freq();
+    uint32_t prescalerValue = 1;
+    uint32_t periodValue = (uint32_t)((clock*pulseWidth)/(prescalerValue*1000000));
+    if(periodValue < 2 || periodValue > 65535) {
+        Error_Handler();
+    }
+    periodValue -= 1;
+
+
+    htim4.Instance               = TIM4;
+    htim4.Init.Prescaler         = prescalerValue;
+    htim4.Init.CounterMode       = TIM_COUNTERMODE_UP;
+    htim4.Init.Period            = periodValue;
+    htim4.Init.ClockDivision     = TIM_CLOCKDIVISION_DIV1;
+    htim4.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
+    if (HAL_TIM_PWM_Init(&htim4) != HAL_OK) {
+        Error_Handler();
+    }
+    if (HAL_TIM_OnePulse_Init(&htim4, TIM_OPMODE_SINGLE) != HAL_OK) {
+        Error_Handler();
+    }
+    sMasterConfig.MasterOutputTrigger = TIM_TRGO_RESET;
+    sMasterConfig.MasterSlaveMode     = TIM_MASTERSLAVEMODE_DISABLE;
+    if (HAL_TIMEx_MasterConfigSynchronization(&htim4, &sMasterConfig) != HAL_OK) {
+        Error_Handler();
+    }
+
+    // TIM4 Channel 2
+    sConfigOC.OCMode     = TIM_OCMODE_PWM1;
+    sConfigOC.Pulse      = periodValue-1;
+    sConfigOC.OCPolarity = TIM_OCPOLARITY_LOW;
+    sConfigOC.OCFastMode = TIM_OCFAST_DISABLE;
+    if (HAL_TIM_PWM_ConfigChannel(&htim4, &sConfigOC, TIM_CHANNEL_2) != HAL_OK) {
+        Error_Handler();
+    }
+    HAL_TIM_MspPostInit(&htim4);
 }
 
 
@@ -728,14 +745,96 @@ HAL_UART_ErrorCallback(UART_HandleTypeDef* UartHandle) {
 void
 HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
     // This callback is called when TIM2 generate an update interrupt
-    // The DAC is triggered internally by the timer TRGO output
-    ADC_Clock_Out_Port->BSRR = (uint32_t)ADC_Clock_Out_Pin;// PA8
-    DAC_Clock_Out_Port->BSRR = (uint32_t)DAC_Clock_Out_Pin;// PA6
-    uint32_t count = 3;
-    while(count != 0)
-        count--;
-    ADC_Clock_Out_Port->BSRR = (uint32_t)ADC_Clock_Out_Pin << 16U;
-    DAC_Clock_Out_Port->BSRR = (uint32_t)DAC_Clock_Out_Pin << 16U;
+    // The internal DAC is triggered (internally) by the timer TRGO output
+    TIM3->CR1 |= TIM_CR1_CEN; // genera un impulso col TIM3
+    TIM4->CR1 |= TIM_CR1_CEN; // genera un impulso col TIM4
+}
+
+
+/**
+  * @brief  System Clock Configuration
+  *         The system Clock is configured as follow : 
+  *            System Clock source            = PLL (HSE_CRYSTAL or HSE_BYPASS) 
+  *            SYSCLK(Hz)                     = 180000000
+  *            HCLK(Hz)                       = 180000000
+  *            AHB Prescaler                  = 1
+  *            APB1 Prescaler                 = 4
+  *            APB2 Prescaler                 = 2
+  *            HSE Frequency(Hz)              = 8000000
+  *            PLL_M                          = 8
+  *            PLL_N                          = 360
+  *            PLL_P                          = 2
+  *            PLL_Q                          = 7
+  *            VDD(V)                         = 3.3
+  *            Main regulator output voltage  = Scale1 mode
+  *            Flash Latency(WS)              = 5
+  * @param  None
+  * @retval None
+  */
+void
+SystemClockHSE_Config(void) {
+    RCC_ClkInitTypeDef RCC_ClkInitStruct;
+    RCC_OscInitTypeDef RCC_OscInitStruct;
+    HAL_StatusTypeDef ret = HAL_OK;
+        
+    /* Enable Power Control clock */
+    __HAL_RCC_PWR_CLK_ENABLE();
+    
+    /* The voltage scaling allows optimizing the power consumption when the device is 
+        clocked below the maximum system frequency, to update the voltage scaling value 
+        regarding system frequency refer to product datasheet.  */
+    __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE1);
+
+    /* -1- Select HSI as system clock source to allow modification of the PLL configuration */
+    RCC_ClkInitStruct.ClockType    = RCC_CLOCKTYPE_SYSCLK;
+    RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_HSI;
+    if(HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_5) != HAL_OK) {
+        Error_Handler();
+    }
+    
+    /* -2- Enable HSE Oscillator, select it as PLL source and finally activate the PLL */
+    RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE;
+    
+    #ifdef HSE_CRYSTAL  
+    RCC_OscInitStruct.HSEState = RCC_HSE_ON;
+    #elif defined (HSE_BYPASS)
+    RCC_OscInitStruct.HSEState = RCC_HSE_BYPASS;
+    #endif /* HSE_CRYSTAL */
+    RCC_OscInitStruct.PLL.PLLState  = RCC_PLL_ON;
+    RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSE;
+    RCC_OscInitStruct.PLL.PLLM      = 8;
+    RCC_OscInitStruct.PLL.PLLN      = 360;
+    RCC_OscInitStruct.PLL.PLLP      = RCC_PLLP_DIV2; 
+    RCC_OscInitStruct.PLL.PLLQ      = 7;
+    RCC_OscInitStruct.PLL.PLLR      = 6;
+    if(HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK) {
+        Error_Handler();
+    }
+    
+    /* Activate the OverDrive to reach the 180 MHz Frequency */  
+    ret = HAL_PWREx_EnableOverDrive();
+    if(ret != HAL_OK) {
+            Error_Handler();
+    }
+    /* Select PLL as system clock source and configure the HCLK, PCLK1 and PCLK2 
+        clocks dividers */
+    RCC_ClkInitStruct.ClockType      = (RCC_CLOCKTYPE_SYSCLK | RCC_CLOCKTYPE_HCLK | 
+                                        RCC_CLOCKTYPE_PCLK1 | RCC_CLOCKTYPE_PCLK2);
+    RCC_ClkInitStruct.SYSCLKSource   = RCC_SYSCLKSOURCE_PLLCLK;
+    RCC_ClkInitStruct.AHBCLKDivider  = RCC_SYSCLK_DIV1;
+    RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV4;  
+    RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;  
+    if(HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_5) != HAL_OK) {
+        Error_Handler();
+    }
+    
+    /* -4- Optional: Disable HSI Oscillator (if the HSI is no more needed by the application) */
+    RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSI;
+    RCC_OscInitStruct.HSIState       = RCC_HSI_OFF;
+    RCC_OscInitStruct.PLL.PLLState   = RCC_PLL_NONE;
+    if(HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK) {
+        Error_Handler();
+    }
 }
 
 // End of File
