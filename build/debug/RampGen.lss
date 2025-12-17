@@ -25,23 +25,23 @@ Idx Name          Size      VMA       LMA       File off  Algn
                   CONTENTS, READONLY
  10 .comment      00000039  00000000  00000000  0000503c  2**0
                   CONTENTS, READONLY
- 11 .debug_info   00014657  00000000  00000000  00005075  2**0
+ 11 .debug_info   0001464f  00000000  00000000  00005075  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 12 .debug_abbrev 0000270e  00000000  00000000  000196cc  2**0
+ 12 .debug_abbrev 000026ca  00000000  00000000  000196c4  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 13 .debug_loclists 0000a714  00000000  00000000  0001bdda  2**0
+ 13 .debug_loclists 0000a6e0  00000000  00000000  0001bd8e  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 14 .debug_aranges 00000ea8  00000000  00000000  000264f0  2**3
+ 14 .debug_aranges 00000ea8  00000000  00000000  00026470  2**3
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 15 .debug_rnglists 00000b8e  00000000  00000000  00027398  2**0
+ 15 .debug_rnglists 00000b8e  00000000  00000000  00027318  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 16 .debug_line   00010d08  00000000  00000000  00027f26  2**0
+ 16 .debug_line   00010d0a  00000000  00000000  00027ea6  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 17 .debug_str    0000463f  00000000  00000000  00038c2e  2**0
+ 17 .debug_str    0000463f  00000000  00000000  00038bb0  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 18 .debug_frame  00002694  00000000  00000000  0003d270  2**2
+ 18 .debug_frame  00002694  00000000  00000000  0003d1f0  2**2
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 19 .debug_line_str 00000046  00000000  00000000  0003f904  2**0
+ 19 .debug_line_str 00000046  00000000  00000000  0003f884  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
 
 Disassembly of section .text:
@@ -759,7 +759,7 @@ MX_DAC_Init(void) {
  8000638:	20006224 	.word	0x20006224
 
 0800063c <MX_TIM2_Init>:
-MX_TIM2_Init(void) {
+MX_TIM2_Init(void) { 
  800063c:	b500      	push	{lr}
  800063e:	b087      	sub	sp, #28
     uint32_t clock = HAL_RCC_GetPCLK1Freq();
@@ -851,7 +851,7 @@ MX_TIM2_Init(void) {
  80006d4:	20006224 	.word	0x20006224
 
 080006d8 <MX_TIM3_Init>:
-MX_TIM3_Init(void) {
+MX_TIM3_Init(void) { 
  80006d8:	b510      	push	{r4, lr}
  80006da:	b08a      	sub	sp, #40	@ 0x28
     TIM_MasterConfigTypeDef sMasterConfig = {0};
@@ -870,39 +870,39 @@ MX_TIM3_Init(void) {
  80006f0:	f001 faf4 	bl	8001cdc <HAL_RCC_GetPCLK1Freq>
     uint32_t periodValue = (uint32_t)((clock*pulseWidth)/(prescalerValue*1000000));
  80006f4:	4b1f      	ldr	r3, [pc, #124]	@ (8000774 <MX_TIM3_Init+0x9c>)
- 80006f6:	fba3 3000 	umull	r3, r0, r3, r0
- 80006fa:	0c80      	lsrs	r0, r0, #18
+ 80006f6:	fba3 3400 	umull	r3, r4, r3, r0
+ 80006fa:	0ca4      	lsrs	r4, r4, #18
     if(periodValue < 2 || periodValue > 65535) {
- 80006fc:	1e84      	subs	r4, r0, #2
+ 80006fc:	1ea2      	subs	r2, r4, #2
  80006fe:	f64f 73fd 	movw	r3, #65533	@ 0xfffd
- 8000702:	429c      	cmp	r4, r3
- 8000704:	d82b      	bhi.n	800075e <MX_TIM3_Init+0x86>
+ 8000702:	429a      	cmp	r2, r3
+ 8000704:	d82c      	bhi.n	8000760 <MX_TIM3_Init+0x88>
     periodValue -= 1;
- 8000706:	1e43      	subs	r3, r0, #1
+ 8000706:	1e62      	subs	r2, r4, #1
     htim3.Instance               = TIM3;
  8000708:	481b      	ldr	r0, [pc, #108]	@ (8000778 <MX_TIM3_Init+0xa0>)
- 800070a:	4a1c      	ldr	r2, [pc, #112]	@ (800077c <MX_TIM3_Init+0xa4>)
- 800070c:	6002      	str	r2, [r0, #0]
+ 800070a:	4b1c      	ldr	r3, [pc, #112]	@ (800077c <MX_TIM3_Init+0xa4>)
+ 800070c:	6003      	str	r3, [r0, #0]
     htim3.Init.Prescaler         = prescalerValue;
- 800070e:	2201      	movs	r2, #1
- 8000710:	6042      	str	r2, [r0, #4]
+ 800070e:	2301      	movs	r3, #1
+ 8000710:	6043      	str	r3, [r0, #4]
     htim3.Init.CounterMode       = TIM_COUNTERMODE_UP;
- 8000712:	2200      	movs	r2, #0
- 8000714:	6082      	str	r2, [r0, #8]
+ 8000712:	2300      	movs	r3, #0
+ 8000714:	6083      	str	r3, [r0, #8]
     htim3.Init.Period            = periodValue;
- 8000716:	60c3      	str	r3, [r0, #12]
+ 8000716:	60c2      	str	r2, [r0, #12]
     htim3.Init.ClockDivision     = TIM_CLOCKDIVISION_DIV1;
- 8000718:	6102      	str	r2, [r0, #16]
+ 8000718:	6103      	str	r3, [r0, #16]
     htim3.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
- 800071a:	6182      	str	r2, [r0, #24]
+ 800071a:	6183      	str	r3, [r0, #24]
     if (HAL_TIM_PWM_Init(&htim3) != HAL_OK) {
  800071c:	f002 f854 	bl	80027c8 <HAL_TIM_PWM_Init>
- 8000720:	b9f8      	cbnz	r0, 8000762 <MX_TIM3_Init+0x8a>
+ 8000720:	bb00      	cbnz	r0, 8000764 <MX_TIM3_Init+0x8c>
     if (HAL_TIM_OnePulse_Init(&htim3, TIM_OPMODE_SINGLE) != HAL_OK) {
  8000722:	2108      	movs	r1, #8
  8000724:	4814      	ldr	r0, [pc, #80]	@ (8000778 <MX_TIM3_Init+0xa0>)
  8000726:	f002 f87b 	bl	8002820 <HAL_TIM_OnePulse_Init>
- 800072a:	b9e0      	cbnz	r0, 8000766 <MX_TIM3_Init+0x8e>
+ 800072a:	b9e8      	cbnz	r0, 8000768 <MX_TIM3_Init+0x90>
     sMasterConfig.MasterOutputTrigger = TIM_TRGO_RESET;
  800072c:	2300      	movs	r3, #0
  800072e:	9308      	str	r3, [sp, #32]
@@ -912,46 +912,46 @@ MX_TIM3_Init(void) {
  8000732:	a908      	add	r1, sp, #32
  8000734:	4810      	ldr	r0, [pc, #64]	@ (8000778 <MX_TIM3_Init+0xa0>)
  8000736:	f002 fa25 	bl	8002b84 <HAL_TIMEx_MasterConfigSynchronization>
- 800073a:	b9b0      	cbnz	r0, 800076a <MX_TIM3_Init+0x92>
+ 800073a:	b9b8      	cbnz	r0, 800076c <MX_TIM3_Init+0x94>
     sConfigOC.OCMode     = TIM_OCMODE_PWM1;
  800073c:	2360      	movs	r3, #96	@ 0x60
  800073e:	9301      	str	r3, [sp, #4]
-    sConfigOC.Pulse      = periodValue-1;
- 8000740:	9402      	str	r4, [sp, #8]
+    sConfigOC.Pulse      = periodValue-3;
+ 8000740:	3c04      	subs	r4, #4
+ 8000742:	9402      	str	r4, [sp, #8]
     sConfigOC.OCPolarity = TIM_OCPOLARITY_LOW;
- 8000742:	2302      	movs	r3, #2
- 8000744:	9303      	str	r3, [sp, #12]
+ 8000744:	2302      	movs	r3, #2
+ 8000746:	9303      	str	r3, [sp, #12]
     sConfigOC.OCFastMode = TIM_OCFAST_DISABLE;
- 8000746:	2200      	movs	r2, #0
- 8000748:	9205      	str	r2, [sp, #20]
+ 8000748:	2200      	movs	r2, #0
+ 800074a:	9205      	str	r2, [sp, #20]
     if (HAL_TIM_PWM_ConfigChannel(&htim3, &sConfigOC, TIM_CHANNEL_1) != HAL_OK) {
- 800074a:	a901      	add	r1, sp, #4
- 800074c:	480a      	ldr	r0, [pc, #40]	@ (8000778 <MX_TIM3_Init+0xa0>)
- 800074e:	f002 f8cd 	bl	80028ec <HAL_TIM_PWM_ConfigChannel>
- 8000752:	b960      	cbnz	r0, 800076e <MX_TIM3_Init+0x96>
+ 800074c:	a901      	add	r1, sp, #4
+ 800074e:	480a      	ldr	r0, [pc, #40]	@ (8000778 <MX_TIM3_Init+0xa0>)
+ 8000750:	f002 f8cc 	bl	80028ec <HAL_TIM_PWM_ConfigChannel>
+ 8000754:	b960      	cbnz	r0, 8000770 <MX_TIM3_Init+0x98>
     HAL_TIM_MspPostInit(&htim3);
- 8000754:	4808      	ldr	r0, [pc, #32]	@ (8000778 <MX_TIM3_Init+0xa0>)
- 8000756:	f001 f917 	bl	8001988 <HAL_TIM_MspPostInit>
+ 8000756:	4808      	ldr	r0, [pc, #32]	@ (8000778 <MX_TIM3_Init+0xa0>)
+ 8000758:	f001 f916 	bl	8001988 <HAL_TIM_MspPostInit>
 }
- 800075a:	b00a      	add	sp, #40	@ 0x28
- 800075c:	bd10      	pop	{r4, pc}
+ 800075c:	b00a      	add	sp, #40	@ 0x28
+ 800075e:	bd10      	pop	{r4, pc}
         Error_Handler();
- 800075e:	f7ff fe83 	bl	8000468 <Error_Handler>
+ 8000760:	f7ff fe82 	bl	8000468 <Error_Handler>
         Error_Handler();
- 8000762:	f7ff fe81 	bl	8000468 <Error_Handler>
+ 8000764:	f7ff fe80 	bl	8000468 <Error_Handler>
         Error_Handler();
- 8000766:	f7ff fe7f 	bl	8000468 <Error_Handler>
+ 8000768:	f7ff fe7e 	bl	8000468 <Error_Handler>
         Error_Handler();
- 800076a:	f7ff fe7d 	bl	8000468 <Error_Handler>
+ 800076c:	f7ff fe7c 	bl	8000468 <Error_Handler>
         Error_Handler();
- 800076e:	f7ff fe7b 	bl	8000468 <Error_Handler>
- 8000772:	bf00      	nop
+ 8000770:	f7ff fe7a 	bl	8000468 <Error_Handler>
  8000774:	431bde83 	.word	0x431bde83
  8000778:	20006120 	.word	0x20006120
  800077c:	40000400 	.word	0x40000400
 
 08000780 <MX_TIM4_Init>:
-MX_TIM4_Init(void) {
+MX_TIM4_Init(void) { 
  8000780:	b510      	push	{r4, lr}
  8000782:	b08a      	sub	sp, #40	@ 0x28
     TIM_MasterConfigTypeDef sMasterConfig = {0};
@@ -970,39 +970,39 @@ MX_TIM4_Init(void) {
  8000798:	f001 faa0 	bl	8001cdc <HAL_RCC_GetPCLK1Freq>
     uint32_t periodValue = (uint32_t)((clock*pulseWidth)/(prescalerValue*1000000));
  800079c:	4b20      	ldr	r3, [pc, #128]	@ (8000820 <MX_TIM4_Init+0xa0>)
- 800079e:	fba3 3000 	umull	r3, r0, r3, r0
- 80007a2:	0c80      	lsrs	r0, r0, #18
+ 800079e:	fba3 3400 	umull	r3, r4, r3, r0
+ 80007a2:	0ca4      	lsrs	r4, r4, #18
     if(periodValue < 2 || periodValue > 65535) {
- 80007a4:	1e84      	subs	r4, r0, #2
+ 80007a4:	1ea2      	subs	r2, r4, #2
  80007a6:	f64f 73fd 	movw	r3, #65533	@ 0xfffd
- 80007aa:	429c      	cmp	r4, r3
- 80007ac:	d82d      	bhi.n	800080a <MX_TIM4_Init+0x8a>
+ 80007aa:	429a      	cmp	r2, r3
+ 80007ac:	d82e      	bhi.n	800080c <MX_TIM4_Init+0x8c>
     periodValue -= 1;
- 80007ae:	1e43      	subs	r3, r0, #1
+ 80007ae:	1e62      	subs	r2, r4, #1
     htim4.Instance               = TIM4;
  80007b0:	481c      	ldr	r0, [pc, #112]	@ (8000824 <MX_TIM4_Init+0xa4>)
- 80007b2:	4a1d      	ldr	r2, [pc, #116]	@ (8000828 <MX_TIM4_Init+0xa8>)
- 80007b4:	6002      	str	r2, [r0, #0]
+ 80007b2:	4b1d      	ldr	r3, [pc, #116]	@ (8000828 <MX_TIM4_Init+0xa8>)
+ 80007b4:	6003      	str	r3, [r0, #0]
     htim4.Init.Prescaler         = prescalerValue;
- 80007b6:	2201      	movs	r2, #1
- 80007b8:	6042      	str	r2, [r0, #4]
+ 80007b6:	2301      	movs	r3, #1
+ 80007b8:	6043      	str	r3, [r0, #4]
     htim4.Init.CounterMode       = TIM_COUNTERMODE_UP;
- 80007ba:	2200      	movs	r2, #0
- 80007bc:	6082      	str	r2, [r0, #8]
+ 80007ba:	2300      	movs	r3, #0
+ 80007bc:	6083      	str	r3, [r0, #8]
     htim4.Init.Period            = periodValue;
- 80007be:	60c3      	str	r3, [r0, #12]
+ 80007be:	60c2      	str	r2, [r0, #12]
     htim4.Init.ClockDivision     = TIM_CLOCKDIVISION_DIV1;
- 80007c0:	6102      	str	r2, [r0, #16]
+ 80007c0:	6103      	str	r3, [r0, #16]
     htim4.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
- 80007c2:	6182      	str	r2, [r0, #24]
+ 80007c2:	6183      	str	r3, [r0, #24]
     if (HAL_TIM_PWM_Init(&htim4) != HAL_OK) {
  80007c4:	f002 f800 	bl	80027c8 <HAL_TIM_PWM_Init>
- 80007c8:	bb08      	cbnz	r0, 800080e <MX_TIM4_Init+0x8e>
+ 80007c8:	bb10      	cbnz	r0, 8000810 <MX_TIM4_Init+0x90>
     if (HAL_TIM_OnePulse_Init(&htim4, TIM_OPMODE_SINGLE) != HAL_OK) {
  80007ca:	2108      	movs	r1, #8
  80007cc:	4815      	ldr	r0, [pc, #84]	@ (8000824 <MX_TIM4_Init+0xa4>)
  80007ce:	f002 f827 	bl	8002820 <HAL_TIM_OnePulse_Init>
- 80007d2:	b9f0      	cbnz	r0, 8000812 <MX_TIM4_Init+0x92>
+ 80007d2:	b9f8      	cbnz	r0, 8000814 <MX_TIM4_Init+0x94>
     sMasterConfig.MasterOutputTrigger = TIM_TRGO_RESET;
  80007d4:	2300      	movs	r3, #0
  80007d6:	9308      	str	r3, [sp, #32]
@@ -1012,41 +1012,41 @@ MX_TIM4_Init(void) {
  80007da:	a908      	add	r1, sp, #32
  80007dc:	4811      	ldr	r0, [pc, #68]	@ (8000824 <MX_TIM4_Init+0xa4>)
  80007de:	f002 f9d1 	bl	8002b84 <HAL_TIMEx_MasterConfigSynchronization>
- 80007e2:	b9c0      	cbnz	r0, 8000816 <MX_TIM4_Init+0x96>
+ 80007e2:	b9c8      	cbnz	r0, 8000818 <MX_TIM4_Init+0x98>
     sConfigOC.OCMode     = TIM_OCMODE_PWM1;
  80007e4:	2360      	movs	r3, #96	@ 0x60
  80007e6:	9301      	str	r3, [sp, #4]
-    sConfigOC.Pulse      = periodValue-1;
- 80007e8:	9402      	str	r4, [sp, #8]
+    sConfigOC.Pulse      = periodValue-3;
+ 80007e8:	3c04      	subs	r4, #4
+ 80007ea:	9402      	str	r4, [sp, #8]
     sConfigOC.OCPolarity = TIM_OCPOLARITY_LOW;
- 80007ea:	2302      	movs	r3, #2
- 80007ec:	9303      	str	r3, [sp, #12]
+ 80007ec:	2302      	movs	r3, #2
+ 80007ee:	9303      	str	r3, [sp, #12]
     sConfigOC.OCFastMode = TIM_OCFAST_DISABLE;
- 80007ee:	2300      	movs	r3, #0
- 80007f0:	9305      	str	r3, [sp, #20]
+ 80007f0:	2300      	movs	r3, #0
+ 80007f2:	9305      	str	r3, [sp, #20]
     if (HAL_TIM_PWM_ConfigChannel(&htim4, &sConfigOC, TIM_CHANNEL_2) != HAL_OK) {
- 80007f2:	2204      	movs	r2, #4
- 80007f4:	eb0d 0102 	add.w	r1, sp, r2
- 80007f8:	480a      	ldr	r0, [pc, #40]	@ (8000824 <MX_TIM4_Init+0xa4>)
- 80007fa:	f002 f877 	bl	80028ec <HAL_TIM_PWM_ConfigChannel>
- 80007fe:	b960      	cbnz	r0, 800081a <MX_TIM4_Init+0x9a>
+ 80007f4:	2204      	movs	r2, #4
+ 80007f6:	eb0d 0102 	add.w	r1, sp, r2
+ 80007fa:	480a      	ldr	r0, [pc, #40]	@ (8000824 <MX_TIM4_Init+0xa4>)
+ 80007fc:	f002 f876 	bl	80028ec <HAL_TIM_PWM_ConfigChannel>
+ 8000800:	b960      	cbnz	r0, 800081c <MX_TIM4_Init+0x9c>
     HAL_TIM_MspPostInit(&htim4);
- 8000800:	4808      	ldr	r0, [pc, #32]	@ (8000824 <MX_TIM4_Init+0xa4>)
- 8000802:	f001 f8c1 	bl	8001988 <HAL_TIM_MspPostInit>
+ 8000802:	4808      	ldr	r0, [pc, #32]	@ (8000824 <MX_TIM4_Init+0xa4>)
+ 8000804:	f001 f8c0 	bl	8001988 <HAL_TIM_MspPostInit>
 }
- 8000806:	b00a      	add	sp, #40	@ 0x28
- 8000808:	bd10      	pop	{r4, pc}
+ 8000808:	b00a      	add	sp, #40	@ 0x28
+ 800080a:	bd10      	pop	{r4, pc}
         Error_Handler();
- 800080a:	f7ff fe2d 	bl	8000468 <Error_Handler>
+ 800080c:	f7ff fe2c 	bl	8000468 <Error_Handler>
         Error_Handler();
- 800080e:	f7ff fe2b 	bl	8000468 <Error_Handler>
+ 8000810:	f7ff fe2a 	bl	8000468 <Error_Handler>
         Error_Handler();
- 8000812:	f7ff fe29 	bl	8000468 <Error_Handler>
+ 8000814:	f7ff fe28 	bl	8000468 <Error_Handler>
         Error_Handler();
- 8000816:	f7ff fe27 	bl	8000468 <Error_Handler>
+ 8000818:	f7ff fe26 	bl	8000468 <Error_Handler>
         Error_Handler();
- 800081a:	f7ff fe25 	bl	8000468 <Error_Handler>
- 800081e:	bf00      	nop
+ 800081c:	f7ff fe24 	bl	8000468 <Error_Handler>
  8000820:	431bde83 	.word	0x431bde83
  8000824:	200060d8 	.word	0x200060d8
  8000828:	40000800 	.word	0x40000800
@@ -1098,8 +1098,8 @@ startAcquisition() {
  800086c:	2100      	movs	r1, #0
  800086e:	4816      	ldr	r0, [pc, #88]	@ (80008c8 <startAcquisition+0x60>)
  8000870:	f002 f946 	bl	8002b00 <HAL_TIM_OnePulse_Start>
-    HAL_TIM_OnePulse_Start(&htim4, TIM_CHANNEL_1);
- 8000874:	2100      	movs	r1, #0
+    HAL_TIM_OnePulse_Start(&htim4, TIM_CHANNEL_2);
+ 8000874:	2104      	movs	r1, #4
  8000876:	4815      	ldr	r0, [pc, #84]	@ (80008cc <startAcquisition+0x64>)
  8000878:	f002 f942 	bl	8002b00 <HAL_TIM_OnePulse_Start>
     HAL_GPIO_WritePin(RampTrigger_GPIO_Port, RampTrigger_Pin, GPIO_PIN_RESET);
@@ -1576,12 +1576,12 @@ HAL_UART_ErrorCallback(UART_HandleTypeDef* UartHandle) {
  8000c30:	40020000 	.word	0x40020000
 
 08000c34 <HAL_TIM_PeriodElapsedCallback>:
-    TIM3->CR1 |= TIM_CR1_CEN; // genera un impulso col TIM3
+    TIM3->CR1 |= TIM_CR1_CEN; // genera un impulso col TIM3 per l' ADC esterno
  8000c34:	4a05      	ldr	r2, [pc, #20]	@ (8000c4c <HAL_TIM_PeriodElapsedCallback+0x18>)
  8000c36:	6813      	ldr	r3, [r2, #0]
  8000c38:	f043 0301 	orr.w	r3, r3, #1
  8000c3c:	6013      	str	r3, [r2, #0]
-    TIM4->CR1 |= TIM_CR1_CEN; // genera un impulso col TIM4
+    TIM4->CR1 |= TIM_CR1_CEN; // genera un impulso col TIM4 per il DAC esterno
  8000c3e:	f502 6280 	add.w	r2, r2, #1024	@ 0x400
  8000c42:	6813      	ldr	r3, [r2, #0]
  8000c44:	f043 0301 	orr.w	r3, r3, #1
@@ -3701,10 +3701,10 @@ void HAL_GPIO_EXTI_IRQHandler(uint16_t GPIO_Pin)
  800176c:	40013c00 	.word	0x40013c00
 
 08001770 <HAL_MspInit>:
-/* USER CODE END 0 */
-/**
-  * Initializes the Global MSP.
-  */
+extern UART_HandleTypeDef huart2;
+extern DMA_HandleTypeDef  hdma_usart2_tx;
+
+
 void
 HAL_MspInit(void) {
  8001770:	b500      	push	{lr}
@@ -3740,10 +3740,8 @@ HAL_MspInit(void) {
  80017ac:	40023800 	.word	0x40023800
 
 080017b0 <HAL_DAC_MspInit>:
-* @brief DAC MSP Initialization
-* @param hdac: DAC handle pointer
-* @retval None
-*/
+
+
 void 
 HAL_DAC_MspInit(DAC_HandleTypeDef* hdac) {
  80017b0:	b570      	push	{r4, r5, r6, lr}
@@ -3864,10 +3862,10 @@ HAL_DAC_MspInit(DAC_HandleTypeDef* hdac) {
  8001884:	40026088 	.word	0x40026088
 
 08001888 <HAL_TIM_Base_MspInit>:
-* @brief TIM_Base MSP Initialization
-* @param htim_base: TIM_Base handle pointer
-* @retval None
-*/
+    }
+}
+
+
 void
 HAL_TIM_Base_MspInit(TIM_HandleTypeDef* htim_base) {
  8001888:	b510      	push	{r4, lr}
@@ -4125,10 +4123,10 @@ HAL_TIM_MspPostInit(TIM_HandleTypeDef* htim) {
  8001a24:	40020400 	.word	0x40020400
 
 08001a28 <HAL_UART_MspInit>:
-* This function configures the hardware resources used in this example
-* @param huart: UART handle pointer
-* @retval None
-*/
+    }
+}
+
+
 void 
 HAL_UART_MspInit(UART_HandleTypeDef* huart) {
  8001a28:	b530      	push	{r4, r5, lr}

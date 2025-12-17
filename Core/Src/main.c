@@ -90,8 +90,10 @@
 #define ERROR_UART_RX       10
 #define ERROR_UART_CB       11
 #define ERROR_UNKNOWN       20
+//=============================+
 
 #define HSE_BYPASS
+#define WITH_OPTOCOUPLER
 #define BAUD_RATE 921600 //9600 //115200 //230400 //921600
 
 //==============================================================================+
@@ -102,10 +104,10 @@
 //==============================================================================+
 //#define DAC_BUFFERED
 
-#define DEBUG        // Define this if debugging at low speed
+//#define DEBUG        // Define this if debugging at low speed
 #ifdef DEBUG
     #define RAMP_FREQUENCY  0.5 // Hz
-    #define PW_USEC 200 // Pulse Width in microseconds
+    #define PW_USEC 400 // Pulse Width in microseconds
 #else
     #define RAMP_FREQUENCY 20 // Hz
     #define PW_USEC 1 // Pulse Width in microseconds
@@ -113,9 +115,9 @@
 
 int errorCode = ERROR_NONE;
 
-//==========================
-// Peripheral Handles
-//==========================
+//==========================+
+// Peripheral Handles       |
+//==========================+
 DAC_HandleTypeDef  hdac;
 DMA_HandleTypeDef  hdma_dac;
 TIM_HandleTypeDef  htim2;
@@ -349,8 +351,9 @@ MX_DAC_Init(void) {
 }
 
 
+// Clock per la generazione della rampa
 static void
-MX_TIM2_Init(void) {
+MX_TIM2_Init(void) { 
     // Timer2 is a 32 bit timer
     // Timer2 internal Clock is APB1 Clock
     uint32_t clock = HAL_RCC_GetPCLK1Freq();
@@ -389,9 +392,23 @@ MX_TIM2_Init(void) {
 }
 
 
-// Genera un impulso con ritardo TDelay = CCRx e di durata TPulse = ARR-CCRx+1 
+//=======================================================================+
+// PWM mode 1: the timer output the ACTIVE   signal when CNT < CCRx and  |
+//                       output the INACTIVE signal when CNT > CCRx,     |
+//                                                                       |
+// PWM mode 2: the timer output the INACTIVE signal when CNT < CCRx and  |
+//                       output the ACTIVE   signal when CNT > CCRx,     | 
+//                                                                       |
+// POLARITY:                                                             |
+//      When we set the polarity as HIGH, the ACTIVE signal is HIGH,     |
+//      When we set the polarity as LOW   the ACTIVE signal is LOW.      |
+//=======================================================================+
+
+
+// External ADC Sync Pulse
+// Genera un impulso con ritardo CCRx = TDelay e di durata ARR-CCRx+1 = TPulse
 static void
-MX_TIM3_Init(void) {
+MX_TIM3_Init(void) { 
     TIM_MasterConfigTypeDef sMasterConfig = {0};
     TIM_OC_InitTypeDef sConfigOC = {0};
 
@@ -423,9 +440,9 @@ MX_TIM3_Init(void) {
         Error_Handler();
     }
 
-    // TIM3 Channel 1
+    // TIM3 Channel 1 (PA6     ------> TIM3_CH1)
     sConfigOC.OCMode     = TIM_OCMODE_PWM1;
-    sConfigOC.Pulse      = periodValue-1;
+    sConfigOC.Pulse      = periodValue-3;
     sConfigOC.OCPolarity = TIM_OCPOLARITY_LOW;
     sConfigOC.OCFastMode = TIM_OCFAST_DISABLE;
     if (HAL_TIM_PWM_ConfigChannel(&htim3, &sConfigOC, TIM_CHANNEL_1) != HAL_OK) {
@@ -435,8 +452,9 @@ MX_TIM3_Init(void) {
 }
 
 
+// External DAC Sync Pulse
 static void
-MX_TIM4_Init(void) {
+MX_TIM4_Init(void) { 
     TIM_MasterConfigTypeDef sMasterConfig = {0};
     TIM_OC_InitTypeDef sConfigOC = {0};
 
@@ -468,9 +486,9 @@ MX_TIM4_Init(void) {
         Error_Handler();
     }
 
-    // TIM4 Channel 2
+    // TIM4 Channel 2 (PB7     ------> TIM4_CH2)
     sConfigOC.OCMode     = TIM_OCMODE_PWM1;
-    sConfigOC.Pulse      = periodValue-1;
+    sConfigOC.Pulse      = periodValue-6;
     sConfigOC.OCPolarity = TIM_OCPOLARITY_LOW;
     sConfigOC.OCFastMode = TIM_OCFAST_DISABLE;
     if (HAL_TIM_PWM_ConfigChannel(&htim4, &sConfigOC, TIM_CHANNEL_2) != HAL_OK) {
@@ -694,28 +712,42 @@ HAL_UART_ErrorCallback(UART_HandleTypeDef* UartHandle) {
 #ifdef DAC_CHAN1
     void
     HAL_DAC_ConvHalfCpltCallbackCh1(DAC_HandleTypeDef *hdac) {
-        //HAL_GPIO_WritePin(RampTrigger_GPIO_Port, RampTrigger_Pin, GPIO_PIN_RESET);
-        RampTrigger_GPIO_Port->BSRR = (uint32_t)RampTrigger_Pin << 16U;
+        #ifdef WITH_OPTOCOUPLER
+            RampTrigger_GPIO_Port->BSRR = (uint32_t)RampTrigger_Pin;
+        #else
+            RampTrigger_GPIO_Port->BSRR = (uint32_t)RampTrigger_Pin << 16U;
+        #endif  
         LD2_GPIO_Port->BSRR = (uint32_t)LD2_Pin << 16U;
     }
 
 
     void
     HAL_DAC_ConvCpltCallbackCh1(DAC_HandleTypeDef *hdac) {
-        //HAL_GPIO_WritePin(RampTrigger_GPIO_Port, RampTrigger_Pin, GPIO_PIN_SET);
-        RampTrigger_GPIO_Port->BSRR = (uint32_t)RampTrigger_Pin;
+        #ifdef WITH_OPTOCOUPLER
+            RampTrigger_GPIO_Port->BSRR = (uint32_t)RampTrigger_Pin << 16U;
+        #else
+            RampTrigger_GPIO_Port->BSRR = (uint32_t)RampTrigger_Pin;
+        #endif  
         LD2_GPIO_Port->BSRR = (uint32_t)LD2_Pin;
     }
 #else // DAC_CHAN2
     void
     HAL_DACEx_ConvHalfCpltCallbackCh2(DAC_HandleTypeDef *hdac) {
-        HAL_GPIO_WritePin(RampTrigger_GPIO_Port, RampTrigger_Pin, GPIO_PIN_RESET);
+        #ifdef WITH_OPTOCOUPLER
+            RampTrigger_GPIO_Port->BSRR = (uint32_t)RampTrigger_Pin;
+        #else
+            RampTrigger_GPIO_Port->BSRR = (uint32_t)RampTrigger_Pin << 16U;
+        #endif  
     }
 
 
     void
     HAL_DACEx_ConvCpltCallbackCh2(DAC_HandleTypeDef *hdac) {
-        HAL_GPIO_WritePin(RampTrigger_GPIO_Port, RampTrigger_Pin, GPIO_PIN_SET);
+        #ifdef WITH_OPTOCOUPLER
+            RampTrigger_GPIO_Port->BSRR = (uint32_t)RampTrigger_Pin << 16U;
+        #else
+            RampTrigger_GPIO_Port->BSRR = (uint32_t)RampTrigger_Pin;
+        #endif  
     }
 #endif
 
@@ -725,8 +757,8 @@ void
 HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
     // This callback is called when TIM2 generate an update interrupt
     // The internal DAC is triggered (internally) by the timer TRGO output
-    TIM3->CR1 |= TIM_CR1_CEN; // genera un impulso col TIM3
-    TIM4->CR1 |= TIM_CR1_CEN; // genera un impulso col TIM4
+    TIM3->CR1 |= TIM_CR1_CEN; // genera un impulso col TIM3 per l' ADC esterno
+    TIM4->CR1 |= TIM_CR1_CEN; // genera un impulso col TIM4 per il DAC esterno
 }
 
 
