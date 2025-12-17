@@ -7,3 +7,5 @@
 
 diff.txt
 build/RampGen.elf
+build/release/RampGen.elf
+build/release/RampGen.lss

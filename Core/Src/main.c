@@ -293,7 +293,7 @@ main(void) {
     }
 
     rampMin = 0;
-    rampMax = 4095;
+    rampMax = 4096;
     buildRamp(rampMin, rampMax);
 
     startAcquisition();

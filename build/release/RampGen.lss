@@ -959,7 +959,7 @@ Disassembly of section .text:
  8000afc:	2400      	movs	r4, #0
  8000afe:	4b24      	ldr	r3, [pc, #144]	@ (8000b90 <main+0xe0>)
  8000b00:	801c      	strh	r4, [r3, #0]
- 8000b02:	f640 71ff 	movw	r1, #4095	@ 0xfff
+ 8000b02:	f44f 5180 	mov.w	r1, #4096	@ 0x1000
  8000b06:	4b23      	ldr	r3, [pc, #140]	@ (8000b94 <main+0xe4>)
  8000b08:	8019      	strh	r1, [r3, #0]
  8000b0a:	4620      	mov	r0, r4
