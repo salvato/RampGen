@@ -169,9 +169,9 @@ uint8_t command;
 
 void
 buildRamp(uint16_t min, uint16_t max) {
-    float factor = (float)(max-min)/(float)NS;
+    //float factor = (float)(max-min+1)/(float)NS;
     for(int16_t i=0; i<NS; i++) {
-        Ramp[i] = (uint16_t)(min+factor*i);
+        Ramp[i] = i;//(uint16_t)(min+factor*i);
         //Ramp[i] = (uint16_t)(max-factor*i); // Rampa inversa...
     }
 }
@@ -293,7 +293,7 @@ main(void) {
     }
 
     rampMin = 0;
-    rampMax = 4096;
+    rampMax = 4095;
     buildRamp(rampMin, rampMax);
 
     startAcquisition();
@@ -442,7 +442,7 @@ MX_TIM3_Init(void) {
 
     // TIM3 Channel 1 (PA6     ------> TIM3_CH1)
     sConfigOC.OCMode     = TIM_OCMODE_PWM1;
-    sConfigOC.Pulse      = periodValue-3;
+    sConfigOC.Pulse      = 1;
     sConfigOC.OCPolarity = TIM_OCPOLARITY_LOW;
     sConfigOC.OCFastMode = TIM_OCFAST_DISABLE;
     if (HAL_TIM_PWM_ConfigChannel(&htim3, &sConfigOC, TIM_CHANNEL_1) != HAL_OK) {
@@ -488,7 +488,7 @@ MX_TIM4_Init(void) {
 
     // TIM4 Channel 2 (PB7     ------> TIM4_CH2)
     sConfigOC.OCMode     = TIM_OCMODE_PWM1;
-    sConfigOC.Pulse      = periodValue-6;
+    sConfigOC.Pulse      = 11;//periodValue-6;
     sConfigOC.OCPolarity = TIM_OCPOLARITY_LOW;
     sConfigOC.OCFastMode = TIM_OCFAST_DISABLE;
     if (HAL_TIM_PWM_ConfigChannel(&htim4, &sConfigOC, TIM_CHANNEL_2) != HAL_OK) {
