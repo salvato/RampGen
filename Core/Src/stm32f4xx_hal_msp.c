@@ -94,76 +94,77 @@ HAL_DAC_MspDeInit(DAC_HandleTypeDef* hdac) {
 
 void
 HAL_TIM_Base_MspInit(TIM_HandleTypeDef* htim_base) {
-
   if(htim_base->Instance==TIM2) {
       __HAL_RCC_TIM2_CLK_ENABLE();
       HAL_NVIC_SetPriority(TIM2_IRQn, 0, 0);
       HAL_NVIC_EnableIRQ(TIM2_IRQn);
   }
-
-  if(htim_base->Instance==TIM3) {
-      __HAL_RCC_TIM3_CLK_ENABLE();
-      HAL_NVIC_SetPriority(TIM3_IRQn, 0, 0);
-      HAL_NVIC_EnableIRQ(TIM3_IRQn);
-  }
-
-  if(htim_base->Instance==TIM4) {
-      __HAL_RCC_TIM4_CLK_ENABLE();
-      HAL_NVIC_SetPriority(TIM4_IRQn, 0, 0);
-      HAL_NVIC_EnableIRQ(TIM4_IRQn);
-  }
-
 }
 
 
 void 
 HAL_TIM_Base_MspDeInit(TIM_HandleTypeDef* htim_base) {
   if(htim_base->Instance==TIM2) {
-    /* USER CODE BEGIN TIM2_MspDeInit 0 */
-    /* USER CODE END TIM2_MspDeInit 0 */
-    /* Peripheral clock disable */
-    __HAL_RCC_TIM2_CLK_DISABLE();
-
-    /* TIM2 interrupt DeInit */
+     __HAL_RCC_TIM2_CLK_DISABLE();
     HAL_NVIC_DisableIRQ(TIM2_IRQn);
-    /* USER CODE BEGIN TIM2_MspDeInit 1 */
-    /* USER CODE END TIM2_MspDeInit 1 */
   }
 }
 
 
 void 
 HAL_TIM_PWM_MspInit(TIM_HandleTypeDef* htim_pwm) {
-    if(htim_pwm->Instance==TIM3) {
-        __HAL_RCC_TIM3_CLK_ENABLE();
-    }
-    if(htim_pwm->Instance==TIM4) {
-        __HAL_RCC_TIM4_CLK_ENABLE();
+    if(htim_pwm->Instance==TIM2) {
+        __HAL_RCC_TIM2_CLK_ENABLE();
+
+        // Configure GPIO for TIM2 Channel 3 Output (PB10)
+        GPIO_InitTypeDef GPIO_InitStruct = {0};
+        __HAL_RCC_GPIOB_CLK_ENABLE();
+        // PB10     ------> TIM2_CH3 (Pin 25 sul connettore CN10)
+        GPIO_InitStruct.Pin       = GPIO_PIN_10;
+        GPIO_InitStruct.Mode      = GPIO_MODE_AF_PP; // OUTPUT_PP
+        GPIO_InitStruct.Pull      = GPIO_PULLDOWN;
+        GPIO_InitStruct.Speed     = GPIO_SPEED_FREQ_VERY_HIGH;
+        GPIO_InitStruct.Alternate = GPIO_AF1_TIM2;
+        HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+        HAL_NVIC_SetPriority(TIM2_IRQn, 0, 0);
+        HAL_NVIC_EnableIRQ(TIM2_IRQn);
     }
 }
 
 
 void 
-HAL_TIM_MspPostInit(TIM_HandleTypeDef* htim) {
-    GPIO_InitTypeDef GPIO_InitStruct = {0};
-    if(htim->Instance == TIM3) {
-        __HAL_RCC_GPIOA_CLK_ENABLE();
-        // PA6     ------> TIM3_CH1
-        GPIO_InitStruct.Pin       = GPIO_PIN_6;
+HAL_TIM_OnePulse_MspInit(TIM_HandleTypeDef *htim) {
+    GPIO_InitTypeDef   GPIO_InitStruct;
+
+    __HAL_RCC_GPIOB_CLK_ENABLE();
+    if(htim->Instance==TIM3) {
+        __HAL_RCC_TIM3_CLK_ENABLE();
+        // Configure PB.04 and PB.05
         GPIO_InitStruct.Mode      = GPIO_MODE_AF_PP;
-        GPIO_InitStruct.Pull      = GPIO_NOPULL;
         GPIO_InitStruct.Speed     = GPIO_SPEED_FREQ_VERY_HIGH;
         GPIO_InitStruct.Alternate = GPIO_AF2_TIM3;
-        HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
-    }
-    if(htim->Instance == TIM4) {
-        __HAL_RCC_GPIOB_CLK_ENABLE();
-        // PB7     ------> TIM4_CH2
-        GPIO_InitStruct.Pin       = GPIO_PIN_7;
+
+        GPIO_InitStruct.Pull      = GPIO_PULLUP;
+        GPIO_InitStruct.Pin       = GPIO_PIN_4;
+        HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+
+        GPIO_InitStruct.Pull      = GPIO_PULLUP;
+        GPIO_InitStruct.Pin       = GPIO_PIN_5;
+        HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+    } 
+    else if(htim->Instance==TIM4) {
+        __HAL_RCC_TIM4_CLK_ENABLE();
+        // Configure PB.06 and PB.07
         GPIO_InitStruct.Mode      = GPIO_MODE_AF_PP;
-        GPIO_InitStruct.Pull      = GPIO_NOPULL;
         GPIO_InitStruct.Speed     = GPIO_SPEED_FREQ_VERY_HIGH;
         GPIO_InitStruct.Alternate = GPIO_AF2_TIM4;
+
+        GPIO_InitStruct.Pull      = GPIO_PULLUP;
+        GPIO_InitStruct.Pin       = GPIO_PIN_6;
+        HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+
+        GPIO_InitStruct.Pull      = GPIO_PULLUP;
+        GPIO_InitStruct.Pin       = GPIO_PIN_7;
         HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
     }
 }
@@ -171,11 +172,8 @@ HAL_TIM_MspPostInit(TIM_HandleTypeDef* htim) {
 
 void
 HAL_TIM_PWM_MspDeInit(TIM_HandleTypeDef* htim_pwm) {
-    if(htim_pwm->Instance==TIM3) {
-        __HAL_RCC_TIM3_CLK_DISABLE();
-    }
-    if(htim_pwm->Instance==TIM4) {
-        __HAL_RCC_TIM4_CLK_DISABLE();
+    if(htim_pwm->Instance==TIM2) {
+        __HAL_RCC_TIM2_CLK_DISABLE();
     }
 }
 

@@ -14,11 +14,11 @@
 // =====================================================================+
 
 
-// ===================================================================+
-// Mappa dei Pin con possibili funzioni in:                           |
-// "stm32f446re.pdf" tabella 10 pagina 44 e seguenti                  |
-// o tabella 11 pagina 57 e seguenti                                  |
-// ===================================================================+
+// ==================================================+
+// Mappa dei Pin con possibili funzioni in:          |
+// "stm32f446re.pdf" tabella 10 pagina 44 e seguenti |
+// o tabella 11 pagina 57 e seguenti                 |
+// ==================================================+
 
 
 // ======================================================+
@@ -36,25 +36,31 @@
 
 
 
-// ===============================================================================+
-// Used Pins:                                                                     |
-// ===============================================================================+
-// PA2  USART2_TX                               (D1  sul connettore Arduino CN9)  |
-// PA3  USART2_RX                               (D0  sul connettore Arduino CN9)  |   
-// PA4  DAC_OUT1 Ramp Generator oppure:         (A2  sul connettore Arduino CN8)  |   
-// PA5  DAC_OUT2 Ramp Generator                 (D13 sul connettore Arduino CN9)  |
-// PA5  LED On Board                            (D13 sul connettore Arduino CN9)  |
-// PA6  DAC Clock Out Signal                    (D12 sul connettore Arduino CN5)  |
-// PB7  ADC Clock Out Signal                    (PIN 21 sul connettore CN7)       |
-// PA10 Ramp Trigger Output                     (D2  sul connettore Arduino CN9)  |
-// PB4  Ramp Min Push Button                    (D5  sul connettore Arduino CN9)  |
-// PB5  Ramp Max Push Button                    (D4  sul connettore Arduino CN9)  |
-// PB6  Start Ramp Push Button                  (D10 sul connettore Arduino CN5)  |
-// PB13 Ramp Running Led Indicator              (PIN 30 sul connettore CN10)      |
-// PB14 Ramp At Min Led Indicator               (PIN 28 sul connettore CN10)      |
-// PB15 Ramp At Max Led Indicator               (PIN 26 sul connettore CN10)      |
-// PC13 Blue Push Button                                                          |
-// ===============================================================================+
+// ===========================================================================+
+// Used Pins:                                                                 |
+// ===========================================================================+
+// PA2  USART2_TX                                (PIN 35 sul connettore CN10) |
+// PA3  USART2_RX                                (PIN 37 sul connettore CN10) |
+//                                                                            |  
+// PA4  DAC_OUT1 Ramp Generator oppure:          (PIN 32 sul connettore CN7)  |   
+// PA5  DAC_OUT2 Ramp Generator                  (PIN 11 sul connettore CN10) |
+// PA5  LED On Board                             (PIN 11 sul connettore CN10) |
+//                                                                            |
+// PA10 Ramp Trigger Output                      (PIN 33 sul connettore CN10) |
+//                                                                            |
+// PB4  Clock Out  for External ADC (TIM3_CH1)   (PIN 27 sul connettore CN10) |
+// PB5  Clock Trig for External ADC (TIM3_CH2)   (PIN 29 sul connettore CN10) | <--+
+// PB6  Clock Out  for External DAC (TIM4_CH1)   (PIN 17 sul connettore CN10) |    |
+// PB7  Clock Trig for External DAC (TIM4_CH2)   (PIN 21 sul connettore CN7)  | <--+ Da connettere insieme
+//                                                                            |    |
+// PB10 Internal DAC Clock Out Signal (TIM2_CH3) (PIN 25 sul connettore CN10) | <--+
+//                                                                            |
+// PB13 Ramp Running Led Indicator               (PIN 30 sul connettore CN10) |
+// PB14 Ramp At Min Led Indicator                (PIN 28 sul connettore CN10) |
+// PB15 Ramp At Max Led Indicator                (PIN 26 sul connettore CN10) |
+//                                                                            |
+// PC13 Blue Push Button                         (PIN 23 sul connettore CN7)  |
+// ===========================================================================+
 
 
 // ==========================================================+
@@ -65,8 +71,9 @@
 // ATTENZIONE:                                               |
 //                                                           |
 // L'uscita 2 del DAC è connessa a PA5 che è FISICAMENTE     |
-// connesso alla serie R31 (510 OHM) --> LD2. a meno di non  |
-// interrompere il "soldering Bridge" SB21 (0 Ohm).          |
+// connesso alla serie R31 (510 OHM) --> LD2 --> GND.        |
+// A meno di non interrompere il "soldering Bridge"          |
+// SB21 (0 Ohm).                                             |
 // Questo comporta che il DAC è "caricato" e non riesce      |
 // ad erogare tutti i 3.3V che dovrebbe.                     |
 //                                                           |
@@ -107,13 +114,12 @@
 //#define DEBUG        // Define this if debugging at low speed
 #ifdef DEBUG
     #define RAMP_FREQUENCY  0.5 // Hz
-    #define PW_USEC 400 // Pulse Width in microseconds
+    #define PW_USEC         400 // Pulse Width in microseconds
 #else
     #define RAMP_FREQUENCY 20 // Hz
-    #define PW_USEC 1 // Pulse Width in microseconds
+    #define PW_USEC         1 // Pulse Width in microseconds
 #endif
 
-int errorCode = ERROR_NONE;
 
 //==========================+
 // Peripheral Handles       |
@@ -129,9 +135,9 @@ DMA_HandleTypeDef  hdma_usart2_tx; // e' in conflitto con il canale 2 del DAC !!
 #endif
 
 
-//======================+
-// Function Prototypes  |
-//======================+
+//===============================================+
+// Function Prototypes                           |
+//===============================================+
 void Error_Handler(void);
 static void SystemClockHSE_Config(void) ;
 static void MX_GPIO_Init(void);
@@ -149,6 +155,8 @@ static void execCommand();
 typedef uint8_t bool;
 #define false 0
 #define true  !false
+
+int errorCode = ERROR_NONE;
 
 #define NS 4096
 uint16_t Ramp[NS];      // Output Ramp
@@ -169,9 +177,9 @@ uint8_t command;
 
 void
 buildRamp(uint16_t min, uint16_t max) {
-    //float factor = (float)(max-min+1)/(float)NS;
+    float factor = (float)(max-min+1)/(float)NS;
     for(int16_t i=0; i<NS; i++) {
-        Ramp[i] = i;//(uint16_t)(min+factor*i);
+        Ramp[i] = (uint16_t)(min+factor*i);
         //Ramp[i] = (uint16_t)(max-factor*i); // Rampa inversa...
     }
 }
@@ -351,13 +359,14 @@ MX_DAC_Init(void) {
 }
 
 
-// Clock per la generazione della rampa
+// Clock per la generazione della rampa e
+// genera un segnale di clock su PB10 (TIM2_CH3)
 static void
 MX_TIM2_Init(void) { 
     // Timer2 is a 32 bit timer
     // Timer2 internal Clock is APB1 Clock
-    uint32_t clock = HAL_RCC_GetPCLK1Freq();
     uint32_t prescalerValue = 1;
+    uint32_t clock = HAL_RCC_GetPCLK1Freq()/prescalerValue;
     uint32_t periodValue = (uint32_t)((clock)/(RAMP_FREQUENCY*NS));
     if(periodValue < 2) {
         errorCode = ERROR_TIM2_INIT;
@@ -365,16 +374,18 @@ MX_TIM2_Init(void) {
     }
     periodValue -= 1;
 
-    TIM_ClockConfigTypeDef sClockSourceConfig = {0};
-    TIM_MasterConfigTypeDef sMasterConfig = {0};
+    TIM_ClockConfigTypeDef  sClockSourceConfig = {0};
+    TIM_MasterConfigTypeDef sMasterConfig      = {0};
+    TIM_OC_InitTypeDef      sConfig            = {0};
 
-    htim2.Instance = TIM2;
+    htim2.Instance               = TIM2;
     htim2.Init.Prescaler         = prescalerValue;
     htim2.Init.CounterMode       = TIM_COUNTERMODE_UP;
     htim2.Init.Period            = periodValue;
     htim2.Init.ClockDivision     = TIM_CLOCKDIVISION_DIV1;
     htim2.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
-    if (HAL_TIM_Base_Init(&htim2) != HAL_OK) {
+    htim2.Init.RepetitionCounter = 0;
+    if (HAL_TIM_PWM_Init(&htim2) != HAL_OK) {
         errorCode = ERROR_TIM2_INIT;
         Error_Handler();
     }
@@ -386,6 +397,23 @@ MX_TIM2_Init(void) {
     sMasterConfig.MasterOutputTrigger = TIM_TRGO_UPDATE;
     sMasterConfig.MasterSlaveMode     = TIM_MASTERSLAVEMODE_DISABLE;
     if (HAL_TIMEx_MasterConfigSynchronization(&htim2, &sMasterConfig) != HAL_OK) {
+        errorCode = ERROR_TIM2_INIT;
+        Error_Handler();
+    }
+    // Configure the PWM channel
+    sConfig.OCMode       = TIM_OCMODE_PWM1;
+    sConfig.OCPolarity   = TIM_OCPOLARITY_HIGH;
+    sConfig.OCFastMode   = TIM_OCFAST_DISABLE;
+    sConfig.OCNPolarity  = TIM_OCNPOLARITY_HIGH;
+    sConfig.OCNIdleState = TIM_OCNIDLESTATE_RESET;
+    sConfig.OCIdleState  = TIM_OCIDLESTATE_RESET;
+    sConfig.Pulse = periodValue / 2; // Set the pulse value for 50% Duty Cycle
+    if(HAL_TIM_PWM_ConfigChannel(&htim2, &sConfig, TIM_CHANNEL_3) != HAL_OK) {
+        errorCode = ERROR_TIM2_INIT;
+        Error_Handler();
+    }
+    // Start PWM signal generation
+    if(HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_3) != HAL_OK) {
         errorCode = ERROR_TIM2_INIT;
         Error_Handler();
     }
@@ -409,8 +437,7 @@ MX_TIM2_Init(void) {
 // Genera un impulso con ritardo CCRx = TDelay e di durata ARR-CCRx+1 = TPulse
 static void
 MX_TIM3_Init(void) { 
-    TIM_MasterConfigTypeDef sMasterConfig = {0};
-    TIM_OC_InitTypeDef sConfigOC = {0};
+    TIM_OnePulse_InitTypeDef sConfig       = {0};
 
     // Timer3 is a 16 bit timer & internal Clock is APB1 Clock (45MHz)
     uint32_t pulseWidth = PW_USEC; // in us
@@ -427,36 +454,37 @@ MX_TIM3_Init(void) {
     htim3.Init.CounterMode       = TIM_COUNTERMODE_UP;
     htim3.Init.Period            = periodValue;
     htim3.Init.ClockDivision     = TIM_CLOCKDIVISION_DIV1;
+    htim3.Init.RepetitionCounter = 0;
     htim3.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
-    if (HAL_TIM_PWM_Init(&htim3) != HAL_OK) {
-        Error_Handler();
-    }
-    if (HAL_TIM_OnePulse_Init(&htim3, TIM_OPMODE_SINGLE) != HAL_OK) {
-        Error_Handler();
-    }
-    sMasterConfig.MasterOutputTrigger = TIM_TRGO_RESET;
-    sMasterConfig.MasterSlaveMode     = TIM_MASTERSLAVEMODE_DISABLE;
-    if (HAL_TIMEx_MasterConfigSynchronization(&htim3, &sMasterConfig) != HAL_OK) {
+    if(HAL_TIM_OnePulse_Init(&htim3, TIM_OPMODE_SINGLE) != HAL_OK) {
         Error_Handler();
     }
 
-    // TIM3 Channel 1 (PA6     ------> TIM3_CH1)
-    sConfigOC.OCMode     = TIM_OCMODE_PWM1;
-    sConfigOC.Pulse      = 1;
-    sConfigOC.OCPolarity = TIM_OCPOLARITY_LOW;
-    sConfigOC.OCFastMode = TIM_OCFAST_DISABLE;
-    if (HAL_TIM_PWM_ConfigChannel(&htim3, &sConfigOC, TIM_CHANNEL_1) != HAL_OK) {
+    // Configure the Channel 1 in One Pulse mode
+    sConfig.OCMode       = TIM_OCMODE_PWM2;
+    sConfig.OCPolarity   = TIM_OCPOLARITY_LOW;
+    sConfig.Pulse        = 5;
+    sConfig.ICPolarity   = TIM_ICPOLARITY_RISING;
+    sConfig.ICSelection  = TIM_ICSELECTION_DIRECTTI;
+    sConfig.ICFilter     = 0;
+    sConfig.OCNPolarity  = TIM_OCNPOLARITY_HIGH;
+    sConfig.OCIdleState  = TIM_OCIDLESTATE_RESET;
+    sConfig.OCNIdleState = TIM_OCNIDLESTATE_RESET;
+
+    //HAL_TIM_OnePulse_ConfigChannel(TIM_HandleTypeDef *htim, TIM_OnePulse_InitTypeDef *sConfig,
+    //                               uint32_t OutputChannel,  uint32_t InputChannel)
+    // PB4     ------> TIM3_CH1 (Output)
+    // PB5     ------> TIM3_CH2 (Input)
+    if(HAL_TIM_OnePulse_ConfigChannel(&htim3, &sConfig, TIM_CHANNEL_1, TIM_CHANNEL_2) != HAL_OK) {
         Error_Handler();
     }
-    HAL_TIM_MspPostInit(&htim3);
 }
 
 
 // External DAC Sync Pulse
 static void
 MX_TIM4_Init(void) { 
-    TIM_MasterConfigTypeDef sMasterConfig = {0};
-    TIM_OC_InitTypeDef sConfigOC = {0};
+    TIM_OnePulse_InitTypeDef sConfig       = {0};
 
     // Timer4 is a 16 bit timer & internal Clock is APB1 Clock (45MHz)
     uint32_t pulseWidth = PW_USEC; // in us
@@ -473,28 +501,30 @@ MX_TIM4_Init(void) {
     htim4.Init.CounterMode       = TIM_COUNTERMODE_UP;
     htim4.Init.Period            = periodValue;
     htim4.Init.ClockDivision     = TIM_CLOCKDIVISION_DIV1;
+    htim4.Init.RepetitionCounter = 0;
     htim4.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
-    if (HAL_TIM_PWM_Init(&htim4) != HAL_OK) {
-        Error_Handler();
-    }
-    if (HAL_TIM_OnePulse_Init(&htim4, TIM_OPMODE_SINGLE) != HAL_OK) {
-        Error_Handler();
-    }
-    sMasterConfig.MasterOutputTrigger = TIM_TRGO_RESET;
-    sMasterConfig.MasterSlaveMode     = TIM_MASTERSLAVEMODE_DISABLE;
-    if (HAL_TIMEx_MasterConfigSynchronization(&htim4, &sMasterConfig) != HAL_OK) {
+    if(HAL_TIM_OnePulse_Init(&htim4, TIM_OPMODE_SINGLE) != HAL_OK) {
         Error_Handler();
     }
 
-    // TIM4 Channel 2 (PB7     ------> TIM4_CH2)
-    sConfigOC.OCMode     = TIM_OCMODE_PWM1;
-    sConfigOC.Pulse      = 11;//periodValue-6;
-    sConfigOC.OCPolarity = TIM_OCPOLARITY_LOW;
-    sConfigOC.OCFastMode = TIM_OCFAST_DISABLE;
-    if (HAL_TIM_PWM_ConfigChannel(&htim4, &sConfigOC, TIM_CHANNEL_2) != HAL_OK) {
+    // Configure the Channel 1 in One Pulse mode
+    sConfig.OCMode       = TIM_OCMODE_PWM2;
+    sConfig.OCPolarity   = TIM_OCPOLARITY_LOW;
+    sConfig.Pulse        = 11;
+    sConfig.ICPolarity   = TIM_ICPOLARITY_RISING;
+    sConfig.ICSelection  = TIM_ICSELECTION_DIRECTTI;
+    sConfig.ICFilter     = 0;
+    sConfig.OCNPolarity  = TIM_OCNPOLARITY_HIGH;
+    sConfig.OCIdleState  = TIM_OCIDLESTATE_RESET;
+    sConfig.OCNIdleState = TIM_OCNIDLESTATE_RESET;
+
+    //HAL_TIM_OnePulse_ConfigChannel(TIM_HandleTypeDef *htim, TIM_OnePulse_InitTypeDef *sConfig,
+    //                               uint32_t OutputChannel,  uint32_t InputChannel)
+    // PB6     ------> TIM4_CH1 (Output)
+    // PB7     ------> TIM4_CH2 (Input)
+    if(HAL_TIM_OnePulse_ConfigChannel(&htim4, &sConfig, TIM_CHANNEL_1, TIM_CHANNEL_2) != HAL_OK) {
         Error_Handler();
     }
-    HAL_TIM_MspPostInit(&htim4);
 }
 
 
@@ -550,7 +580,7 @@ MX_GPIO_Init(void) {
         GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
         HAL_GPIO_Init(LD2_GPIO_Port, &GPIO_InitStruct);
     #endif
-
+/*
     // Led Indicators: RampMinLed_Pin, RampMaxLed_Pin, RampStartLed_Pin
     GPIO_InitStruct.Pin   = RampMinLed_Pin | RampMaxLed_Pin | RampStartLed_Pin;
     GPIO_InitStruct.Mode  = GPIO_MODE_OUTPUT_PP;
@@ -590,20 +620,20 @@ MX_GPIO_Init(void) {
     GPIO_InitStruct.Mode = GPIO_MODE_IT_FALLING;
     GPIO_InitStruct.Pull = GPIO_PULLUP;
     HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
-
+*/
     // Blue Push Button
     GPIO_InitStruct.Pin  = B1_Pin;
     GPIO_InitStruct.Mode = GPIO_MODE_IT_FALLING;
     GPIO_InitStruct.Pull = GPIO_NOPULL;
     HAL_GPIO_Init(B1_GPIO_Port, &GPIO_InitStruct);
-
+/*
     // EXTI interrupt init
     HAL_NVIC_SetPriority(EXTI4_IRQn, 3, 1);
     HAL_NVIC_EnableIRQ(EXTI4_IRQn);
 
     HAL_NVIC_SetPriority(EXTI9_5_IRQn, 3, 1);
     HAL_NVIC_EnableIRQ(EXTI9_5_IRQn);
-
+*/
     HAL_NVIC_SetPriority(EXTI15_10_IRQn, 3, 1);
     HAL_NVIC_EnableIRQ(EXTI15_10_IRQn);
 }
@@ -757,8 +787,6 @@ void
 HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
     // This callback is called when TIM2 generate an update interrupt
     // The internal DAC is triggered (internally) by the timer TRGO output
-    TIM3->CR1 |= TIM_CR1_CEN; // genera un impulso col TIM3 per l' ADC esterno
-    TIM4->CR1 |= TIM_CR1_CEN; // genera un impulso col TIM4 per il DAC esterno
 }
 
 
